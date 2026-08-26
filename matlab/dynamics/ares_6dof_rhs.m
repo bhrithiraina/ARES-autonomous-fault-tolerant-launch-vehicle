@@ -1,0 +1,142 @@
+function dx = ares_6dof_rhs(x, vehicle)
+% ARES_6DOF_RHS
+%
+% Computes the time derivative of the ARES 12-state vector.
+%
+% State:
+%
+% x = [x y z u v w phi theta psi p q r]'
+%
+% Inputs:
+%
+% x       : 12x1 state vector
+% vehicle : ARES vehicle parameter structure
+%
+% Output:
+%
+% dx      : 12x1 state derivative
+%
+% NOTE:
+% This is the initial rigid-body dynamics foundation.
+% External forces and moments are initially set to zero.
+
+%% Extract states
+
+% Position
+pos = x(1:3);
+
+% Body-frame velocity
+vel = x(4:6);
+
+% Euler angles
+phi   = x(7);
+theta = x(8);
+psi   = x(9);
+
+% Body angular rates
+omega = x(10:12);
+
+u = vel(1);
+v = vel(2);
+w = vel(3);
+
+p = omega(1);
+q = omega(2);
+r = omega(3);
+
+
+%% Vehicle mass and inertia
+
+m = vehicle.mass.initial;
+
+Ixx = vehicle.inertia.Ixx;
+Iyy = vehicle.inertia.Iyy;
+Izz = vehicle.inertia.Izz;
+
+
+%% External forces and moments
+%
+% These will later come from:
+%
+% propulsion
+% aerodynamics
+% gravity
+% disturbances
+%
+% For Day 5 we use zero external force/moment.
+
+F_body = [0; 0; 0];
+
+M_body = [0; 0; 0];
+
+
+%% Translational equations
+%
+% Newton's second law in the body frame:
+%
+% m * V_dot + omega x (mV) = F
+%
+% Therefore:
+%
+% V_dot = F/m - omega x V
+
+V = [u; v; w];
+
+V_dot = F_body/m - cross(omega, V);
+
+
+%% Rotational equations
+%
+% Euler's rigid-body equation:
+%
+% I * omega_dot + omega x (I*omega) = M
+%
+% Therefore:
+%
+% omega_dot = I^(-1) *
+%             (M - omega x (I*omega))
+
+I = diag([Ixx Iyy Izz]);
+
+omega_dot = I \ ...
+    (M_body - cross(omega, I*omega));
+
+
+%% Euler angle kinematics
+%
+% Relates body angular velocity [p q r]
+% to Euler angle rates [phi_dot theta_dot psi_dot].
+
+T = [
+    1, sin(phi)*tan(theta),  cos(phi)*tan(theta);
+    0, cos(phi),            -sin(phi);
+    0, sin(phi)/cos(theta),  cos(phi)/cos(theta)
+];
+
+
+angle_dot = T * omega;
+
+
+%% Position kinematics
+%
+% For the initial foundation model we assume:
+%
+% position_dot = velocity
+%
+% The full navigation-frame transformation will
+% be added when the ARES coordinate-frame architecture
+% is finalized.
+
+position_dot = V;
+
+
+%% Assemble state derivative
+
+dx = [
+    position_dot;
+    V_dot;
+    angle_dot;
+    omega_dot
+];
+
+end
