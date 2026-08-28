@@ -7,10 +7,11 @@ clear;
 clc;
 
 
-%% Add required paths
+%% ARES project root
 
-addpath('../initialization');
-addpath('../environment');
+projectRoot = fileparts(fileparts(fileparts(mfilename('fullpath'))));
+
+addpath(genpath(fullfile(projectRoot,'matlab')));
 
 
 %% Load vehicle parameters
