@@ -44,6 +44,13 @@ vehicle.cg.x_initial = 10.0;          % Initial CG location [m]
 
 vehicle.propulsion.maxThrust = 275e3; % Maximum thrust [N]
 
+vehicle.propulsion.minThrottle = 0.00; % Minimum throttle [0-1]
+vehicle.propulsion.maxThrottle = 1.00; % Maximum throttle [0-1]
+
+vehicle.propulsion.thrustDirection = [1; 0; 0];
+% Thrust direction expressed in body frame
+% [Forward; Right; Down]
+
 vehicle.propulsion.Isp = 300;         % Specific impulse [s]
 
 vehicle.propulsion.exhaustVelocity = ...
