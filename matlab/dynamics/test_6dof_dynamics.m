@@ -1,9 +1,19 @@
 %% ARES 6-DOF Dynamics Test
+%
+% Day 6:
+% Gravity and body-to-NED frame transformation
 
 clear;
 clc;
 
-%% Load vehicle
+
+%% Add required paths
+
+addpath('../initialization');
+addpath('../environment');
+
+
+%% Load vehicle parameters
 
 vehicle = ares_vehicle_parameters();
 
@@ -13,58 +23,89 @@ vehicle = ares_vehicle_parameters();
 x0 = ares_state_definition();
 
 
-%% Test 1: Zero state
+%% TEST 1
+% DCM at zero attitude
 
-dx0 = ares_6dof_rhs(x0, vehicle);
-
-fprintf('\n');
-fprintf('============================================\n');
-fprintf('ARES 6-DOF DYNAMICS TEST\n');
-fprintf('============================================\n');
-
-fprintf('\nTest 1: Zero state\n');
-
-fprintf('Maximum state derivative = %.6e\n', ...
-    max(abs(dx0)));
-
-
-%% Test 2: Forward velocity
-
-x_test = zeros(12,1);
-
-x_test(4) = 10;
-
-dx_test = ares_6dof_rhs(x_test, vehicle);
-
-fprintf('\nTest 2: Forward velocity\n');
-
-fprintf('Forward velocity = %.2f m/s\n', ...
-    x_test(4));
-
-fprintf('Position rate = %.2f m/s\n', ...
-    dx_test(1));
-
-
-%% Test 3: Roll rate
-
-x_test = zeros(12,1);
-
-x_test(10) = 0.1;
-
-dx_test = ares_6dof_rhs(x_test, vehicle);
-
-fprintf('\nTest 3: Roll rate\n');
-
-fprintf('Roll rate = %.3f rad/s\n', ...
-    x_test(10));
-
-fprintf('Roll angle rate = %.3f rad/s\n', ...
-    dx_test(7));
-
-
-%% Complete
+C = ares_body_to_ned_dcm(0,0,0);
 
 fprintf('\n');
 fprintf('============================================\n');
-fprintf('6-DOF TEST COMPLETE\n');
-fprintf('========s====================================\n');
+fprintf('ARES DAY 6 DYNAMICS TEST\n');
+fprintf('============================================\n');
+
+fprintf('\nTEST 1: DCM AT ZERO ATTITUDE\n');
+
+disp(C);
+
+
+%% TEST 2
+% DCM orthogonality
+
+orthogonality_error = norm(C*C' - eye(3));
+
+fprintf('DCM orthogonality error = %.6e\n', ...
+    orthogonality_error);
+
+
+%% TEST 3
+% Gravity
+
+g_ned = ares_gravity();
+
+fprintf('\nTEST 3: GRAVITY\n');
+
+fprintf('North gravity = %.4f m/s^2\n', g_ned(1));
+fprintf('East gravity  = %.4f m/s^2\n', g_ned(2));
+fprintf('Down gravity  = %.4f m/s^2\n', g_ned(3));
+
+
+%% TEST 4
+% 6-DOF dynamics with gravity
+
+dx0 = ares_6dof_rhs(x0,vehicle);
+
+fprintf('\nTEST 4: 6-DOF DYNAMICS WITH GRAVITY\n');
+
+fprintf('u_dot = %.4f m/s^2\n', dx0(4));
+fprintf('v_dot = %.4f m/s^2\n', dx0(5));
+fprintf('w_dot = %.4f m/s^2\n', dx0(6));
+
+
+%% TEST 5
+% Pitched vehicle
+
+x_test = zeros(12,1);
+
+x_test(8) = deg2rad(30);
+
+dx_test = ares_6dof_rhs(x_test,vehicle);
+
+fprintf('\nTEST 5: 30 DEGREE PITCH\n');
+
+fprintf('u_dot = %.4f m/s^2\n', dx_test(4));
+fprintf('v_dot = %.4f m/s^2\n', dx_test(5));
+fprintf('w_dot = %.4f m/s^2\n', dx_test(6));
+
+
+%% TEST 6
+% Body velocity transformation
+
+V_body = [100;0;0];
+
+C = ares_body_to_ned_dcm(0,deg2rad(30),0);
+
+V_ned = C*V_body;
+
+fprintf('\nTEST 6: BODY TO NED VELOCITY\n');
+
+fprintf('North velocity = %.4f m/s\n', V_ned(1));
+fprintf('East velocity  = %.4f m/s\n', V_ned(2));
+fprintf('Down velocity  = %.4f m/s\n', V_ned(3));
+
+
+%% Finish
+
+fprintf('\n');
+fprintf('============================================\n');
+fprintf('DAY 6 TEST COMPLETE\n');
+fprintf('============================================\n');

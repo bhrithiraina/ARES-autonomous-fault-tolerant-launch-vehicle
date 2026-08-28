@@ -54,18 +54,33 @@ Iyy = vehicle.inertia.Iyy;
 Izz = vehicle.inertia.Izz;
 
 
-%% External forces and moments
-%
-% These will later come from:
-%
-% propulsion
-% aerodynamics
-% gravity
-% disturbances
-%
-% For Day 5 we use zero external force/moment.
+%% Gravity
 
-F_body = [0; 0; 0];
+g_ned = ares_gravity();
+
+%% Body-to-NED transformation
+
+C_bn = ares_body_to_ned_dcm(phi,theta,psi);
+
+%% Transform gravity from NED to body frame
+
+g_body = C_bn' * g_ned;
+
+%% Gravitational force in body frame
+
+F_gravity_body = m * g_body;
+
+
+%% External forces
+
+% Gravity is currently the only force.
+
+F_body = F_gravity_body;
+
+
+%% External moments
+
+% No external moments are currently applied.
 
 M_body = [0; 0; 0];
 
@@ -118,17 +133,10 @@ angle_dot = T * omega;
 
 
 %% Position kinematics
-%
-% For the initial foundation model we assume:
-%
-% position_dot = velocity
-%
-% The full navigation-frame transformation will
-% be added when the ARES coordinate-frame architecture
-% is finalized.
 
-position_dot = V;
+% Transform body velocity into NED navigation frame.
 
+position_dot = C_bn * V;
 
 %% Assemble state derivative
 
