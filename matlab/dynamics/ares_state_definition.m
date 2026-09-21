@@ -1,18 +1,20 @@
 function x = ares_state_definition()
 % ARES_STATE_DEFINITION
-% Defines the 12-state representation used by the ARES 6-DOF model.
+% Defines the 13-state representation used by the ARES 6-DOF model.
 %
 % State vector:
 %
 % x = [position
 %      velocity
 %      attitude
-%      angular_rate]
+%      angular_rate
+%      mass]
 %
 % Position     : [x y z]       [m]
 % Velocity     : [u v w]       [m/s]
 % Attitude     : [phi theta psi] [rad]
 % Angular rate : [p q r]       [rad/s]
+% Mass         : m             [kg]
 
 %% Initial position
 
@@ -33,6 +35,11 @@ attitude = [0; 0; 0];
 
 angularRate = [0; 0; 0];
 
+%% Initial Mass
+
+vehicle = ares_vehicle_parameters;
+mass = vehicle.mass.initial;
+
 
 %% Complete state vector
 
@@ -40,7 +47,8 @@ x = [
     position;
     velocity;
     attitude;
-    angularRate
+    angularRate;
+    mass
     ];
 
 end
