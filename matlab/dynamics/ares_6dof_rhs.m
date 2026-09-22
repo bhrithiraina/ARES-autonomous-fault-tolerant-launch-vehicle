@@ -1,7 +1,7 @@
 function dx = ares_6dof_rhs(x, vehicle)
 % ARES_6DOF_RHS
 %
-% Computes the time derivative of the ARES 12-state vector.
+% Computes the time derivative of the ARES 13-state vector.
 %
 % State:
 %
@@ -47,11 +47,23 @@ r = omega(3);
 
 %% Vehicle mass and inertia
 
-m = vehicle.mass.initial;
+% Mass is now a dynamic state
+m = x(13);
 
 Ixx = vehicle.inertia.Ixx;
 Iyy = vehicle.inertia.Iyy;
 Izz = vehicle.inertia.Izz;
+
+
+%% Propulsion
+
+% Temporary constant-throttle command.
+% This will later be replaced by the guidance/control system.
+
+throttleCommand = 1.0;
+
+[thrust, massFlow, throttle] = ...
+    ares_thrust_model(throttleCommand, vehicle);
 
 
 %% Gravity
@@ -71,11 +83,11 @@ g_body = C_bn' * g_ned;
 F_gravity_body = m * g_body;
 
 
+%% Thrust force
+F_thrust_body = thrust * vehicle.propulsion.thrustDirection;
+
 %% External forces
-
-% Gravity is currently the only force.
-
-F_body = F_gravity_body;
+F_body = F_gravity_body + F_thrust_body;
 
 
 %% External moments
@@ -138,13 +150,22 @@ angle_dot = T * omega;
 
 position_dot = C_bn * V;
 
+
+%% Mass dynamics
+
+% Vehicle mass decreases as propellant is consumed.
+
+mass_dot = -massFlow;
+
+
 %% Assemble state derivative
 
 dx = [
     position_dot;
     V_dot;
     angle_dot;
-    omega_dot
+    omega_dot;
+    mass_dot
 ];
 
 end
