@@ -35,6 +35,15 @@ vehicle.geometry.radius = ...
     vehicle.geometry.diameter / 2;    % Vehicle radius [m]
 
 
+
+%% Aerodynamic properties
+
+vehicle.aerodynamics.referenceArea = ...
+    pi * vehicle.geometry.radius^2;
+
+vehicle.aerodynamics.Cd = 0.5;
+
+
 %% Center of Gravity
 
 vehicle.cg.x_initial = 10.0;          % Initial CG location [m]

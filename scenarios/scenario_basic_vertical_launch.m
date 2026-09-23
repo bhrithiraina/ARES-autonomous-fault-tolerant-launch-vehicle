@@ -39,18 +39,31 @@ X = zeros(length(x), length(time));
 
 X(:,1) = x;
 
+dynamicPressure = zeros(size(time));
+dragMagnitude = zeros(size(time));
+airDensity = zeros(size(time));
+
 %% Time integration
 
 for k = 1:length(time)-1
 
-    % Calculate state derivative
     dx = ares_6dof_rhs(x, vehicle);
 
-    % Forward Euler integration
     x = x + dx * dt;
 
-    % Store updated state
     X(:,k+1) = x;
+
+    altitude = -x(3);
+    velocity_body = x(4:6);
+
+    [~, q, D] = ares_drag( ...
+        velocity_body, altitude, vehicle);
+
+    rho = ares_atmosphere(altitude);
+
+    dynamicPressure(k+1) = q;
+    dragMagnitude(k+1) = D;
+    airDensity(k+1) = rho;
 
 end
 
@@ -99,4 +112,25 @@ plot(time, mass);
 xlabel('Time [s]');
 ylabel('Mass [kg]');
 title('ARES Vehicle Mass');
+grid on;
+
+figure;
+plot(time, dynamicPressure);
+xlabel('Time [s]');
+ylabel('Dynamic Pressure [Pa]');
+title('ARES Dynamic Pressure');
+grid on;
+
+figure;
+plot(time, dragMagnitude);
+xlabel('Time [s]');
+ylabel('Drag Force [N]');
+title('ARES Aerodynamic Drag');
+grid on;
+
+figure;
+plot(time, airDensity);
+xlabel('Time [s]');
+ylabel('Air Density [kg/m^3');
+title('ARES Atmospheric Density');
 grid on;

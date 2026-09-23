@@ -86,8 +86,14 @@ F_gravity_body = m * g_body;
 %% Thrust force
 F_thrust_body = thrust * vehicle.propulsion.thrustDirection;
 
+%% Aerodynamics
+altitude = -pos(3);
+
+[F_drag_body, dynamicPressure, dragMagnitude] = ...
+    ares_drag(vel, altitude, vehicle);
+
 %% External forces
-F_body = F_gravity_body + F_thrust_body;
+F_body = F_gravity_body + F_thrust_body + F_drag_body;
 
 
 %% External moments
