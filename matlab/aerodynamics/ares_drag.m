@@ -1,4 +1,4 @@
-function [F_drag_body, dynamicPressure, dragMagnitude] = ...
+function [F_drag_body, dynamicPressure, dragMagnitude, mach, Cd] = ...
     ares_drag(velocity_body, altitude, vehicle)
 % ARES_DRAG
 %
@@ -28,6 +28,8 @@ if V == 0
 
     dynamicPressure = 0;
     dragMagnitude = 0;
+    mach = 0;
+    Cd = ares_drag_coefficient(mach);
     F_drag_body = [0; 0; 0];
 
     return;
@@ -38,11 +40,14 @@ end
 
 dynamicPressure = 0.5 * rho * V^2;
 
+%% Mach number
+mach = ares_mach_number(velocity_body, altitude);
+
+%% Mach-dependent drag coefficient
+Cd = ares_drag_coefficient(mach);
+
 %% Drag magnitude
-
-Cd = vehicle.aerodynamics.Cd;
 A = vehicle.aerodynamics.referenceArea;
-
 dragMagnitude = dynamicPressure * Cd * A;
 
 %% Drag direction

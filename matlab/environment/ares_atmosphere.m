@@ -1,25 +1,38 @@
 function rho = ares_atmosphere(altitude)
 % ARES_ATMOSPHERE
 %
-% Calculates atmospheric density using an exponential atmosphere model.
+% Calculates atmospheric density using the preliminary
+% standard-atmosphere troposphere model.
 %
 % Input:
 %   altitude : altitude above reference level [m]
 %
 % Output:
 %   rho      : atmospheric density [kg/m^3]
+%
+% Equation:
+%   rho = P / (R*T)
+%
+% where:
+%   P = atmospheric pressure [Pa]
+%   R = specific gas constant for air [J/(kg*K)]
+%   T = atmospheric temperature [K]
 
-%% Reference atmosphere
+%% Atmospheric constant
 
-rho0 = 1.225;      % Sea-level density [kg/m^3]
-H = 8500;          % Atmospheric scale height [m]
+R = 287.05;
 
 %% Prevent negative altitude
 
 altitude = max(altitude, 0);
 
-%% Calculate density
+%% Atmospheric properties
 
-rho = rho0 * exp(-altitude / H);
+T = ares_temperature(altitude);
+P = ares_pressure(altitude);
+
+%% Air density
+
+rho = P / (R * T);
 
 end

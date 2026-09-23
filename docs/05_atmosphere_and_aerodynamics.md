@@ -1,22 +1,26 @@
-\# Atmosphere and Aerodynamic Drag
+\# 04 — Atmosphere and Aerodynamics
 
 
 
-\## 1. Purpose
+\## 1. Overview
 
 
 
-This stage introduces a preliminary atmospheric model and aerodynamic drag
+The ARES vehicle model uses a preliminary atmospheric and aerodynamic
 
-into the ARES 6-DOF launch vehicle simulation.
+model to calculate atmospheric properties, Mach number, dynamic pressure,
+
+drag coefficient, and aerodynamic drag force.
 
 
 
-The objective is to move from a gravity + propulsion-only model toward a
+The current model is intended for early-stage engineering simulation
 
-more realistic flight dynamics model in which atmospheric effects influence
+and validation.
 
-vehicle acceleration.
+
+
+It is not a CFD or wind-tunnel-derived aerodynamic model.
 
 
 
@@ -28,15 +32,35 @@ vehicle acceleration.
 
 
 
-ARES currently uses a simplified exponential atmosphere model.
+The current atmospheric model represents the standard-atmosphere
+
+troposphere from sea level to approximately 11 km.
 
 
 
-The atmospheric density is calculated as:
+The model calculates:
 
 
 
-rho = rho0 \* exp(-h / H)
+\- Temperature
+
+\- Pressure
+
+\- Density
+
+\- Speed of sound
+
+
+
+\### 2.1 Temperature
+
+
+
+Temperature is calculated using the linear tropospheric lapse-rate model:
+
+
+
+T = T0 - Lh
 
 
 
@@ -44,31 +68,15 @@ where:
 
 
 
-\- rho0 = 1.225 kg/m^3
+\- T0 = 288.15 K
 
-\- h = altitude above the reference level \[m]
+\- L = 0.0065 K/m
 
-\- H = 8500 m, atmospheric scale height
-
-
-
-Altitude is obtained from the NED position convention:
+\- h = altitude \[m]
 
 
 
-h = -z
-
-
-
-because the Down axis is positive in the NED coordinate system.
-
-
-
-The model is implemented in:
-
-
-
-matlab/environment/ares\_atmosphere.m
+The current model is valid up to approximately 11 km.
 
 
 
@@ -76,41 +84,119 @@ matlab/environment/ares\_atmosphere.m
 
 
 
-\## 3. Aerodynamic Reference Properties
+\### 2.2 Pressure
 
 
 
-The preliminary ARES reference vehicle uses:
+Pressure is calculated using:
 
 
 
-\- Reference area = 2.5447 m^2
-
-\- Drag coefficient, Cd = 0.5
+P = P0 (T/T0)^(g0/(LR))
 
 
 
-The reference area is calculated from the vehicle diameter:
+where:
 
 
 
-A = pi \* r^2
+\- P0 = 101325 Pa
+
+\- T0 = 288.15 K
+
+\- g0 = 9.80665 m/s^2
+
+\- L = 0.0065 K/m
+
+\- R = 287.05 J/(kg K)
 
 
 
-with:
+\---
 
 
 
-\- Diameter = 1.8 m
-
-\- Radius = 0.9 m
+\### 2.3 Density
 
 
 
-These values are preliminary and will be replaced or refined as the
+Density is obtained from the ideal gas law:
 
-aerodynamic model becomes more detailed.
+
+
+rho = P/(RT)
+
+
+
+where:
+
+
+
+\- P = atmospheric pressure \[Pa]
+
+\- R = specific gas constant for air \[J/(kg K)]
+
+\- T = atmospheric temperature \[K]
+
+
+
+\---
+
+
+
+\### 2.4 Speed of Sound
+
+
+
+The local speed of sound is calculated using:
+
+
+
+a = sqrt(gamma R T)
+
+
+
+where:
+
+
+
+\- gamma = 1.4
+
+\- R = 287.05 J/(kg K)
+
+\- T = atmospheric temperature \[K]
+
+
+
+\---
+
+
+
+\## 3. Mach Number
+
+
+
+Mach number is calculated from vehicle airspeed and local speed of sound:
+
+
+
+M = V/a
+
+
+
+where:
+
+
+
+\- V = vehicle airspeed \[m/s]
+
+\- a = local speed of sound \[m/s]
+
+
+
+The current implementation uses the magnitude of the body-frame
+
+velocity vector.
 
 
 
@@ -126,7 +212,7 @@ Dynamic pressure is calculated using:
 
 
 
-q = 0.5 \* rho \* V^2
+q = 1/2 rho V^2
 
 
 
@@ -136,15 +222,13 @@ where:
 
 \- rho = atmospheric density \[kg/m^3]
 
-\- V = vehicle airspeed \[m/s]
-
-\- q = dynamic pressure \[Pa]
+\- V = airspeed \[m/s]
 
 
 
-The current model assumes a stationary atmosphere, so vehicle velocity is
+Dynamic pressure is an important aerodynamic quantity because it
 
-used as the aerodynamic velocity.
+directly affects the magnitude of aerodynamic forces.
 
 
 
@@ -152,15 +236,97 @@ used as the aerodynamic velocity.
 
 
 
-\## 5. Drag Model
+\## 5. Drag Coefficient
 
 
 
-Aerodynamic drag magnitude is calculated using:
+The current drag coefficient model varies with Mach number.
 
 
 
-D = q \* Cd \* A
+The preliminary approximation is:
+
+
+
+| Mach range | Cd model |
+
+|------------|----------|
+
+| M < 0.8 | 0.50 |
+
+| 0.8 <= M < 1.2 | Linear increase from 0.50 to 0.70 |
+
+| 1.2 <= M < 2.0 | Linear decrease from 0.70 to 0.55 |
+
+| M >= 2.0 | 0.55 |
+
+
+
+This model intentionally represents the increase in drag coefficient
+
+through the transonic region and the reduction at higher Mach numbers.
+
+
+
+These values are simplified engineering assumptions for the current
+
+simulation and should not be interpreted as experimentally validated
+
+ARES vehicle aerodynamic data.
+
+
+
+\---
+
+
+
+\## 6. Drag Force
+
+
+
+Drag magnitude is calculated using:
+
+
+
+D = q Cd A
+
+
+
+where:
+
+
+
+\- q = dynamic pressure \[Pa]
+
+\- Cd = drag coefficient \[-]
+
+\- A = reference area \[m^2]
+
+
+
+The ARES reference area is currently:
+
+
+
+A = pi r^2
+
+
+
+with:
+
+
+
+\- vehicle diameter = 1.8 m
+
+\- vehicle radius = 0.9 m
+
+
+
+Therefore:
+
+
+
+A = 2.5447 m^2
 
 
 
@@ -168,21 +334,11 @@ The drag force acts opposite to the velocity vector:
 
 
 
-F\_drag = -D \* V / |V|
+F\_drag = -D V/|V|
 
 
 
-For zero velocity, the drag force is explicitly set to zero to avoid
-
-division by zero.
-
-
-
-The model is implemented in:
-
-
-
-matlab/aerodynamics/ares\_drag.m
+For zero velocity, the drag force is set to zero.
 
 
 
@@ -190,33 +346,67 @@ matlab/aerodynamics/ares\_drag.m
 
 
 
-\## 6. Integration with 6-DOF Dynamics
+\## 7. Integrated Aerodynamic Model
 
 
 
-The aerodynamic drag force is transformed and included directly in the
-
-body-frame force balance.
+The aerodynamic calculation chain is:
 
 
 
-The total external force is currently:
+Altitude
+
+&#x20;   ↓
+
+Temperature
+
+&#x20;   ↓
+
+Pressure
+
+&#x20;   ↓
+
+Density
+
+&#x20;   ↓
+
+Speed of Sound
+
+&#x20;   ↓
+
+Mach Number
+
+&#x20;   ↓
+
+Drag Coefficient
+
+&#x20;   ↓
+
+Dynamic Pressure
+
+&#x20;   ↓
+
+Drag Force
 
 
 
-F\_body = F\_gravity + F\_thrust + F\_drag
+The complete chain is implemented through:
 
 
 
-The translational dynamics therefore become:
+\- `ares\_temperature.m`
 
+\- `ares\_pressure.m`
 
+\- `ares\_atmosphere.m`
 
-V\_dot = F\_body / m - omega x V
+\- `ares\_speed\_of\_sound.m`
 
+\- `ares\_mach\_number.m`
 
+\- `ares\_drag\_coefficient.m`
 
-The drag model does not currently generate an aerodynamic moment.
+\- `ares\_drag.m`
 
 
 
@@ -224,85 +414,39 @@ The drag model does not currently generate an aerodynamic moment.
 
 
 
-\## 7. Validation Tests
+\## 8. Validation
 
 
 
-\### 7.1 Zero velocity
+The integrated aerodynamic model was validated using four
+
+altitude/velocity combinations.
 
 
 
-For:
+| Altitude | Velocity | Density | Temperature | Speed of Sound | Mach | Cd | Drag |
+
+|----------|----------|---------|-------------|----------------|------|----|------|
+
+| 0 m | 100.00 m/s | 1.2250 kg/m^3 | 288.15 K | 340.29 m/s | 0.2939 | 0.5000 | 7793.19 N |
+
+| 5000 m | 272.24 m/s | 0.7361 kg/m^3 | 255.65 K | 320.53 m/s | 0.8493 | 0.5247 | 36420.54 N |
+
+| 10000 m | 340.30 m/s | 0.4127 kg/m^3 | 223.15 K | 299.46 m/s | 1.1364 | 0.6682 | 40631.77 N |
+
+| 11000 m | 408.36 m/s | 0.3639 kg/m^3 | 216.65 K | 295.07 m/s | 1.3840 | 0.6655 | 51386.16 N |
 
 
 
-V = \[0; 0; 0] m/s
+The integrated validation test passed all consistency checks.
 
 
 
-the model produces:
+Test file:
 
 
 
-\- Dynamic pressure = 0 Pa
-
-\- Drag magnitude = 0 N
-
-\- Drag force = \[0; 0; 0] N
-
-
-
-Result: PASS
-
-
-
-\### 7.2 Axial velocity
-
-
-
-For:
-
-
-
-V = \[100; 0; 0] m/s
-
-
-
-at sea level:
-
-
-
-\- Dynamic pressure = 6125 Pa
-
-\- Drag magnitude = approximately 7793 N
-
-\- Drag force acts in the negative X direction
-
-
-
-Result: PASS
-
-
-
-\### 7.3 Non-axis-aligned velocity
-
-
-
-For:
-
-
-
-V = \[100; 50; 0] m/s
-
-
-
-the model produced a drag vector with both X and Y components,
-
-opposing the velocity vector.
-
-
-
-Result: PASS
+`tests/test\_integrated\_aerodynamics.m`
 
 
 
@@ -310,127 +454,57 @@ Result: PASS
 
 
 
-\## 8. Integrated Flight Test
+\## 9. Current Model Limitations
 
 
 
-The basic vertical launch scenario was simulated for 30 seconds.
+The current atmospheric model is limited to the troposphere,
 
+approximately 0–11 km.
 
 
-\### Without aerodynamic drag
 
+The aerodynamic model also uses simplified assumptions:
 
 
-Previously obtained result:
-
-
-
-\- Final mass = 17195.78 kg
-
-\- Final body-X velocity = 150.13 m/s
-
-
-
-\### With aerodynamic drag
-
-
-
-Updated result:
-
-
-
-\- Final mass = 17195.78 kg
-
-\- Final body-X velocity = 143.01 m/s
-
-
-
-The reduction in velocity demonstrates that aerodynamic drag is now
-
-affecting the vehicle dynamics.
-
-
-
-The unchanged final mass is expected because the current propulsion model
-
-determines mass flow independently of aerodynamic drag.
-
-
-
-\---
-
-
-
-\## 9. Aerodynamic Behavior Observed
-
-
-
-During the 30-second simulation:
-
-
-
-\- Atmospheric density decreased with altitude.
-
-\- Dynamic pressure increased as vehicle velocity increased.
-
-\- Drag force increased with dynamic pressure.
-
-\- Drag remained opposite to the direction of motion.
-
-
-
-The relationship:
-
-
-
-D = q \* Cd \* A
-
-
-
-means that, with constant Cd and reference area, drag follows the
-
-dynamic-pressure trend.
-
-
-
-\---
-
-
-
-\## 10. Current Model Limitations
-
-
-
-The present aerodynamic model is intentionally preliminary.
-
-
-
-It currently assumes:
-
-
-
-\- Constant drag coefficient
 
 \- Constant reference area
 
-\- Exponential atmosphere
+\- Simplified Mach-dependent Cd
 
-\- Stationary atmosphere
+\- No angle-of-attack dependence
 
-\- No wind
+\- No lift model
 
-\- No angle-of-attack effects
+\- No side-force model
 
-\- No lift
+\- No wind model
 
-\- No aerodynamic moments
+\- No Reynolds-number effects
 
-\- No Mach-dependent aerodynamic coefficients
+\- No CFD or experimental aerodynamic database
 
 
 
-These limitations will be addressed in later development stages.
+These limitations are intentional at this stage of development.
+
+
+
+Future versions can introduce:
+
+
+
+\- Layered standard atmosphere above 11 km
+
+\- Angle-of-attack-dependent aerodynamics
+
+\- Lift and side-force models
+
+\- Dynamic stability derivatives
+
+\- Wind and atmospheric disturbances
+
+\- More realistic aerodynamic databases
 
 
 
@@ -438,27 +512,19 @@ These limitations will be addressed in later development stages.
 
 
 
-\## 11. Status
+\## 10. Validation Status
 
 
 
-Atmospheric density model: VALIDATED
+\*\*Status: VALIDATED\*\*
 
 
 
-Aerodynamic drag model: VALIDATED
+The current atmosphere and aerodynamic calculation chain is
+
+functionally integrated and passes the dedicated validation test.
 
 
 
-Drag integration into 6-DOF dynamics: VALIDATED
-
-
-
-Integrated vertical launch test: PASSED
-
-
-
-The next aerodynamic refinement will introduce higher-fidelity
-
-aerodynamic behavior, including Mach-dependent effects.
+This model is now ready to be used by the 6-DOF vehicle simulation.
 

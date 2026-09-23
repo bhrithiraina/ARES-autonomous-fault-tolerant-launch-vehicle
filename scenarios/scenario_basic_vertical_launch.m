@@ -42,7 +42,8 @@ X(:,1) = x;
 dynamicPressure = zeros(size(time));
 dragMagnitude = zeros(size(time));
 airDensity = zeros(size(time));
-
+machNumber = zeros(size(time));
+dragCoefficient = zeros(size(time));
 %% Time integration
 
 for k = 1:length(time)-1
@@ -56,7 +57,7 @@ for k = 1:length(time)-1
     altitude = -x(3);
     velocity_body = x(4:6);
 
-    [~, q, D] = ares_drag( ...
+    [~, q, D, M, Cd] = ares_drag( ...
         velocity_body, altitude, vehicle);
 
     rho = ares_atmosphere(altitude);
@@ -64,8 +65,21 @@ for k = 1:length(time)-1
     dynamicPressure(k+1) = q;
     dragMagnitude(k+1) = D;
     airDensity(k+1) = rho;
+    machNumber(k+1) = M;
+    dragCoefficient(k+1) = Cd;
 
 end
+
+maxMach = max(machNumber);
+maxDynamicPressure = max(dynamicPressure);
+maxDrag = max(dragMagnitude);
+
+fprintf('Maximum Mach           = %.4f\n', maxMach);
+fprintf('Maximum dynamic pressure = %.2f Pa\n', ...
+    maxDynamicPressure);
+fprintf('Maximum drag           = %.2f N\n', maxDrag);
+fprintf('Maximum Cd             = %.4f\n', ...
+    max(dragCoefficient));
 
 %% Extract states
 
@@ -133,4 +147,18 @@ plot(time, airDensity);
 xlabel('Time [s]');
 ylabel('Air Density [kg/m^3');
 title('ARES Atmospheric Density');
+grid on;
+
+figure;
+plot(time, machNumber);
+xlabel('Time [s]');
+ylabel('Mach Number [-]');
+title('ARES Mach Number');
+grid on;
+
+figure;
+plot(time, dragCoefficient);
+xlabel('Time [s]');
+ylabel('Drag Coefficient [-]');
+title('ARES Drag Coefficient');
 grid on;
