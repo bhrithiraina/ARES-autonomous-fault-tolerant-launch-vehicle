@@ -47,8 +47,9 @@ dragCoefficient = zeros(size(time));
 %% Time integration
 
 for k = 1:length(time)-1
-
-    dx = ares_6dof_rhs(x, vehicle);
+    
+    throttleCommand = 1.0;
+    dx = ares_6dof_rhs(x, vehicle, throttleCommand);
 
     x = x + dx * dt;
 

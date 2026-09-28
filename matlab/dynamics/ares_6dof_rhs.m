@@ -1,4 +1,4 @@
-function dx = ares_6dof_rhs(x, vehicle)
+function dx = ares_6dof_rhs(x, vehicle, throttleCommand)
 % ARES_6DOF_RHS
 %
 % Computes the time derivative of the ARES 13-state vector.
@@ -56,11 +56,8 @@ Izz = vehicle.inertia.Izz;
 
 
 %% Propulsion
-
-% Temporary constant-throttle command.
-% This will later be replaced by the guidance/control system.
-
-throttleCommand = 1.0;
+% Throttle command is provided externally by the
+% guidance/control system.
 
 [thrust, massFlow, throttle] = ...
     ares_thrust_model(throttleCommand, vehicle);
