@@ -28,7 +28,10 @@ velocity = [0; 0; 0];
 
 %% Initial attitude
 
-attitude = [0; 0; 0];
+% Temporary vertical-launch attitude.
+% A small offset from 90 degrees avoids the Euler-angle singularity.
+
+attitude = [0; deg2rad(89); 0];
 
 
 %% Initial angular velocity

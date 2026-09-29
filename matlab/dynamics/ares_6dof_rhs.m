@@ -5,20 +5,21 @@ function dx = ares_6dof_rhs(x, vehicle, throttleCommand)
 %
 % State:
 %
-% x = [x y z u v w phi theta psi p q r]'
+% x = [x y z u v w phi theta psi p q r m]'
 %
 % Inputs:
 %
-% x       : 12x1 state vector
+% x       : 13x1 state vector
 % vehicle : ARES vehicle parameter structure
 %
 % Output:
 %
-% dx      : 12x1 state derivative
+% dx      : 13x1 state derivative
 %
 % NOTE:
-% This is the initial rigid-body dynamics foundation.
-% External forces and moments are initially set to zero.
+% The current model includes gravity, propulsion,
+% aerodynamic drag, rotational dynamics, and
+% dynamic mass depletion.
 
 %% Extract states
 
