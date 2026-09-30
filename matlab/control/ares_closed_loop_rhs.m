@@ -2,35 +2,24 @@ function dx = ares_closed_loop_rhs( ...
     t, x, vehicle, ...
     targetAltitude, targetVelocity, ...
     altitudeGain, velocityGain)
+
 % ARES_CLOSED_LOOP_RHS
 %
-% Closed-loop vehicle dynamics.
+% Closed-loop vertical flight controller.
 %
-% The function performs:
+% Flow:
 %
-%   Vehicle state
-%       ↓
+%   State
+%     ↓
 %   Guidance
-%       ↓
+%     ↓
 %   Desired acceleration
-%       ↓
-%   Control
-%       ↓
-%   Throttle command
-%       ↓
-%   6DOF vehicle dynamics
-%
-% Inputs:
-%   t               : simulation time [s]
-%   x               : vehicle state vector
-%   vehicle         : ARES vehicle parameters
-%   targetAltitude  : desired altitude [m]
-%   targetVelocity  : desired vertical velocity [m/s]
-%   altitudeGain    : altitude guidance gain [1/s^2]
-%   velocityGain    : velocity guidance gain [1/s]
-%
-% Output:
-%   dx              : state derivative
+%     ↓
+%   Aerodynamic drag
+%     ↓
+%   Drag-compensated throttle
+%     ↓
+%   6DOF dynamics
 
 %% Current attitude
 
@@ -38,21 +27,19 @@ phi = x(7);
 theta = x(8);
 psi = x(9);
 
-%% Convert body velocity to NED velocity
+%% Body-to-NED transformation
 
 C_bn = ares_body_to_ned_dcm(phi, theta, psi);
 
-velocity_ned = C_bn * x(4:6);
+%% Convert body velocity to NED velocity
 
-%% Extract vertical flight quantities
+velocity_body = x(4:6);
 
-% NED convention:
-% Down direction is positive.
-% Therefore altitude is negative Down position.
+velocity_ned = C_bn * velocity_body;
+
+%% Current altitude and vertical velocity
 
 altitude = -x(3);
-
-% Upward velocity is negative Down velocity.
 
 verticalVelocity = -velocity_ned(3);
 
@@ -67,13 +54,23 @@ accelerationCommand = ...
     altitudeGain, ...
     velocityGain);
 
-%% Control
+%% Current aerodynamic drag
+
+[F_drag_body, dynamicPressure, ...
+    dragMagnitude, mach, Cd] = ...
+    ares_drag( ...
+    velocity_body, ...
+    altitude, ...
+    vehicle);
+
+%% Drag-compensated control
 
 throttleCommand = ...
-    ares_acceleration_to_throttle( ...
+    ares_acceleration_to_throttle_drag( ...
     accelerationCommand, ...
     x(13), ...
     vehicle.constants.g0, ...
+    dragMagnitude, ...
     vehicle.propulsion.maxThrust);
 
 %% Vehicle dynamics
@@ -82,12 +79,5 @@ dx = ares_6dof_rhs( ...
     x, ...
     vehicle, ...
     throttleCommand);
-
-%% Time input
-
-% t is intentionally included because MATLAB ODE solvers
-% require the standard RHS form dx = f(t,x).
-%
-% The current controller does not explicitly use time.
 
 end
