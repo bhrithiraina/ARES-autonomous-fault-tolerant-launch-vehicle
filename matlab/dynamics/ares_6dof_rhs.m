@@ -1,4 +1,18 @@
-function dx = ares_6dof_rhs(x, vehicle, throttleCommand)
+function dx = ares_6dof_rhs( ...
+    x, vehicle, ...
+    throttleCommand, ...
+    pitchTvcCommand, ...
+    yawTvcCommand)
+
+%% Default TVC commands
+
+if nargin < 4
+    pitchTvcCommand = 0;
+end
+
+if nargin < 5
+    yawTvcCommand = 0;
+end
 % ARES_6DOF_RHS
 %
 % Computes the time derivative of the ARES 13-state vector.
@@ -17,9 +31,8 @@ function dx = ares_6dof_rhs(x, vehicle, throttleCommand)
 % dx      : 13x1 state derivative
 %
 % NOTE:
-% The current model includes gravity, propulsion,
-% aerodynamic drag, rotational dynamics, and
-% dynamic mass depletion.
+% External forces include gravity, thrust, and aerodynamic drag.
+% Propulsion moments include the TVC-generated thrust moment.
 
 %% Extract states
 
@@ -81,8 +94,15 @@ g_body = C_bn' * g_ned;
 F_gravity_body = m * g_body;
 
 
-%% Thrust force
-F_thrust_body = thrust * vehicle.propulsion.thrustDirection;
+%% TVC thrust force and moment
+[thrustForce, thrustMoment] = ...
+    ares_tvc_force_moment( ...
+    thrust, ...
+    pitchTvcCommand, ...
+    yawTvcCommand, ...
+    vehicle);
+
+F_thrust_body = thrustForce;
 
 %% Aerodynamics
 altitude = -pos(3);
@@ -98,7 +118,7 @@ F_body = F_gravity_body + F_thrust_body + F_drag_body;
 
 % No external moments are currently applied.
 
-M_body = [0; 0; 0];
+M_body = thrustMoment;
 
 
 %% Translational equations
