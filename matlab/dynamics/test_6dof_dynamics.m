@@ -75,7 +75,8 @@ fprintf('w_dot = %.4f m/s^2\n', dx0(6));
 %% TEST 5
 % Pitched vehicle
 
-x_test = zeros(12,1);
+x_test = zeros(13,1);
+x_test(13) = vehicle.mass.initial;
 
 x_test(8) = deg2rad(30);
 
