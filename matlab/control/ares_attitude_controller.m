@@ -26,8 +26,9 @@ controlOutput = Kp .* attitudeError + ...
 
 %% Pitch and yaw commands
 
-pitchCommand = controlOutput(2);
-yawCommand = controlOutput(3);
+% Reverse signs to match the TVC moment convention
+pitchCommand = -controlOutput(2);
+yawCommand = -controlOutput(3);
 
 %% TVC command limits
 

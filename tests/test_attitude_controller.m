@@ -42,7 +42,7 @@ targetAttitude = [0; 0; 0];
 fprintf('\nTest 2: Positive pitch error\n');
 fprintf('Pitch command = %.6f deg\n', rad2deg(pitch));
 
-assert(pitch < 0);
+assert(pitch > 0);
 
 %% Test 3: Positive pitch rate
 
@@ -56,7 +56,7 @@ angularRate = [0; deg2rad(5); 0];
 fprintf('\nTest 3: Positive pitch rate\n');
 fprintf('Pitch command = %.6f deg\n', rad2deg(pitch));
 
-assert(pitch < 0);
+assert(pitch > 0);
 
 %% Test 4: TVC saturation
 
