@@ -2,7 +2,8 @@ function dx = ares_6dof_rhs( ...
     x, vehicle, ...
     throttleCommand, ...
     pitchTvcCommand, ...
-    yawTvcCommand)
+    yawTvcCommand, ...
+    actuatorFault)
 
 
 %% Default input values
@@ -17,8 +18,17 @@ end
 
 if nargin < 5 || isempty(yawTvcCommand)
     yawTvcCommand = 0;
-end 
+end
 
+%% Default actuator fault configuration
+
+if nargin < 6 || isempty(actuatorFault)
+
+    actuatorFault.enabled = false;
+    actuatorFault.type = 'none';
+    actuatorFault.stuckDeflection = [0; 0];
+
+end
 % ARES_6DOF_RHS
 %
 % Computes the time derivative of the ARES 13-state vector.
@@ -103,22 +113,16 @@ F_gravity_body = m * g_body;
 
 %% TVC actuator model
 
-% Collect commanded pitch and yaw deflections
+% Combine pitch and yaw TVC commands
 commandedDeflection = [
     pitchTvcCommand;
     yawTvcCommand
-];
-
-% Default: no actuator fault
-fault.enabled = false;
-fault.type = 'none';
-fault.stuckDeflection = [0; 0];
+    ];
 
 % Calculate actual actuator deflection
-[actualDeflection, ~] = ...
+[actualDeflection, faultActive] = ...
     ares_tvc_actuator( ...
-    commandedDeflection, fault, vehicle);
-
+    commandedDeflection, actuatorFault, vehicle);
 %% TVC thrust force and moment
 
 [thrustForce, thrustMoment] = ...
