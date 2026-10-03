@@ -1,0 +1,1014 @@
+\# ARES — Dynamics and TVC Testing \& Validation
+
+
+
+\## 1. Introduction
+
+
+
+This document records the testing and validation activities performed on the ARES (Autonomous Fault-Tolerant Launch Vehicle) simulation.
+
+
+
+The purpose of these tests is to verify the mathematical correctness of the vehicle dynamics model, coordinate transformations, propulsion and thrust-vector control (TVC) calculations, attitude controller, and actuator fault model.
+
+
+
+Testing is performed at three levels:
+
+
+
+1\. \*\*Unit testing:\*\* Verifying individual functions independently.
+
+2\. \*\*Integration testing:\*\* Verifying that connected subsystems work together correctly.
+
+3\. \*\*Scenario testing:\*\* Observing system behaviour over a period of simulated time.
+
+
+
+The test results documented here are based on the MATLAB test outputs obtained during development.
+
+
+
+\---
+
+
+
+\## 2. Six-Degree-of-Freedom (6DOF) Dynamics Testing
+
+
+
+\### 2.1 Objective
+
+
+
+To verify the coordinate transformation, gravity implementation, translational equations of motion, and body-to-navigation-frame velocity transformation.
+
+
+
+\### 2.2 State Vector Definition
+
+
+
+The ARES vehicle is represented using a 13-element state vector:
+
+
+
+$$
+
+\\mathbf{x} =
+
+\[x,y,z,u,v,w,\\phi,\\theta,\\psi,p,q,r,m]^T
+
+$$
+
+
+
+Where:
+
+
+
+| Variable | Description                      | Unit  |
+
+| -------- | -------------------------------- | ----- |
+
+| x, y, z  | Position in NED coordinates      | m     |
+
+| u, v, w  | Body-frame velocity components   | m/s   |
+
+| φ, θ, ψ  | Roll, pitch and yaw angles       | rad   |
+
+| p, q, r  | Body angular velocity components | rad/s |
+
+| m        | Vehicle mass                     | kg    |
+
+
+
+Mass is included as a dynamic state because it decreases as propellant is consumed.
+
+
+
+\### 2.3 Governing Equations
+
+
+
+\*\*Translational equations of motion\*\*
+
+
+
+$$
+
+\\dot{\\mathbf V} =
+
+\\frac{\\mathbf F}{m}
+
+\-\\boldsymbol{\\omega}\\times\\mathbf V
+
+$$
+
+
+
+Where:
+
+
+
+\* F is the total external force in the body frame.
+
+\* m is the instantaneous vehicle mass.
+
+\* V is the body-frame velocity vector.
+
+\* ω is the body angular velocity vector.
+
+
+
+\*\*Rotational equations of motion\*\*
+
+
+
+$$
+
+\\dot{\\boldsymbol{\\omega}} =
+
+I^{-1}
+
+\\left\[
+
+\\mathbf M -
+
+\\boldsymbol{\\omega}\\times(I\\boldsymbol{\\omega})
+
+\\right]
+
+$$
+
+
+
+Where I is the vehicle inertia matrix and M is the external moment vector.
+
+
+
+\*\*Gravity transformation\*\*
+
+
+
+$$
+
+\\mathbf g\_b=C\_{bn}^{T}\\mathbf g\_{NED}
+
+$$
+
+
+
+\### 2.4 Test Cases and Results
+
+
+
+| Test   | Description                | Recorded result                               |
+
+| ------ | -------------------------- | --------------------------------------------- |
+
+| Test 1 | DCM at zero attitude       | Identity matrix                               |
+
+| Test 2 | DCM orthogonality          | Error = 0                                     |
+
+| Test 3 | Gravity                    | North = 0, East = 0, Down = 9.8066 m/s²       |
+
+| Test 4 | 6DOF dynamics with gravity | u̇ = −9.8052 m/s², v̇ = 0, ẇ = 0.1711 m/s²   |
+
+| Test 5 | 30° pitch condition        | u̇ = −4.9033 m/s², v̇ = 0, ẇ = 8.4928 m/s²   |
+
+| Test 6 | Body-to-NED velocity       | North = 86.6025 m/s, East = 0, Down = −50 m/s |
+
+
+
+\*\*DCM orthogonality condition:\*\*
+
+
+
+$$
+
+C\_{bn}C\_{bn}^{T}=I
+
+$$
+
+
+
+A zero orthogonality error indicates that the calculated direction cosine matrix satisfies the tested orthogonality condition.
+
+
+
+\*\*Result:\*\* All reported Day 6 dynamics checks completed successfully.
+
+
+
+\---
+
+
+
+\## 3. TVC Direction Testing
+
+
+
+\### 3.1 Objective
+
+
+
+To verify that the thrust-vector control system produces the expected thrust direction for commanded pitch and yaw deflections.
+
+
+
+\### 3.2 Governing Equation
+
+
+
+The thrust direction in body coordinates is calculated as:
+
+
+
+$$
+
+\\hat{\\mathbf T} =
+
+\\begin{bmatrix}
+
+\\cos(\\delta\_p)\\cos(\\delta\_y)\\\\
+
+\\sin(\\delta\_y)\\\\
+
+\-\\sin(\\delta\_p)
+
+\\end{bmatrix}
+
+$$
+
+
+
+Where:
+
+
+
+\* δp = pitch deflection.
+
+\* δy = yaw deflection.
+
+
+
+The thrust direction vector is normalized to maintain unit magnitude.
+
+
+
+\### 3.3 Test Conditions
+
+
+
+The following conditions were checked:
+
+
+
+\* Zero pitch and yaw deflection.
+
+\* Positive pitch deflection.
+
+\* Positive yaw deflection.
+
+\* Maximum positive and negative deflection limits.
+
+
+
+The actuator deflection limit is ±5°.
+
+
+
+\### 3.4 Expected Behaviour
+
+
+
+\* Zero deflection produces thrust along the positive body X-axis.
+
+\* Positive yaw deflection produces a positive body Y thrust component.
+
+\* Positive pitch deflection produces a negative body Z thrust component.
+
+\* Commands beyond the physical limit are restricted to ±5°.
+
+
+
+\*\*Result:\*\* TVC direction calculations and deflection limits were verified through the corresponding test script.
+
+
+
+\---
+
+
+
+\## 4. TVC Force and Moment Testing
+
+
+
+\### 4.1 Objective
+
+
+
+To verify the thrust force components and the moments generated by thrust-vector deflection.
+
+
+
+\### 4.2 Governing Equations
+
+
+
+Thrust force:
+
+
+
+$$
+
+\\mathbf F\_T=T\\hat{\\mathbf T}
+
+$$
+
+
+
+Thrust moment:
+
+
+
+$$
+
+\\mathbf M\_T=\\mathbf r\_T\\times\\mathbf F\_T
+
+$$
+
+
+
+Where:
+
+
+
+\* T is the total thrust magnitude.
+
+\* rT is the position vector from the centre of gravity to the engine.
+
+\* FT is the thrust force vector.
+
+
+
+\### 4.3 Vehicle Parameters Used
+
+
+
+| Parameter                          |     Value |
+
+| ---------------------------------- | --------: |
+
+| Maximum thrust                     | 275,000 N |
+
+| TVC deflection                     |        5° |
+
+| Engine-to-CG longitudinal distance |      10 m |
+
+
+
+\### 4.4 Recorded Results
+
+
+
+At maximum thrust and 5° deflection:
+
+
+
+| Quantity                             |  Recorded value |
+
+| ------------------------------------ | --------------: |
+
+| Pitch-related thrust force component |    −23,967.83 N |
+
+| Pitch moment                         | −239,678.29 N·m |
+
+| Yaw-related thrust force component   |    +23,967.83 N |
+
+| Yaw moment                           | −239,678.29 N·m |
+
+
+
+\*\*Result:\*\* The calculated TVC force and moment values were consistent with the implemented thrust-vector geometry and lever arm.
+
+
+
+\---
+
+
+
+\## 5. 6DOF TVC Integration Testing
+
+
+
+\### 5.1 Objective
+
+
+
+To verify that the moments generated by the TVC subsystem are correctly passed into the rotational equations of the 6DOF dynamics model.
+
+
+
+\### 5.2 Test Conditions
+
+
+
+Three conditions were examined:
+
+
+
+1\. Zero TVC deflection.
+
+2\. Positive 5° pitch deflection.
+
+3\. Positive 5° yaw deflection.
+
+
+
+\### 5.3 Recorded Results
+
+
+
+| Condition     | Expected angular acceleration | Actual angular acceleration |
+
+| ------------- | ----------------------------: | --------------------------: |
+
+| Zero TVC      |                             0 |                           0 |
+
+| +5° pitch TVC |              −0.440545 rad/s² |            −0.440545 rad/s² |
+
+| +5° yaw TVC   |              −0.440545 rad/s² |            −0.440545 rad/s² |
+
+
+
+The angular acceleration values were obtained using the rotational dynamics equation:
+
+
+
+$$
+
+\\dot{\\boldsymbol{\\omega}} =
+
+I^{-1}
+
+\\left\[
+
+\\mathbf M -
+
+\\boldsymbol{\\omega}\\times(I\\boldsymbol{\\omega})
+
+\\right]
+
+$$
+
+
+
+\*\*Result:\*\* The 6DOF model correctly received and applied the TVC-generated moments in the tested conditions.
+
+
+
+\---
+
+
+
+\## 6. Attitude Controller Testing
+
+
+
+\### 6.1 Objective
+
+
+
+To verify that the proportional-derivative (PD) attitude controller generates appropriate TVC commands to reduce attitude errors and angular rates.
+
+
+
+\### 6.2 Controller Equation
+
+
+
+$$
+
+\\mathbf u=K\_p\\mathbf e+K\_d\\dot{\\mathbf e}
+
+$$
+
+
+
+Where:
+
+
+
+\* Kp = proportional gain.
+
+\* Kd = derivative gain.
+
+\* e = attitude error.
+
+\* ė = attitude error rate.
+
+\* u = controller output.
+
+
+
+The pitch and yaw commands are generated using the controller output and the sign convention of the TVC geometry.
+
+
+
+\### 6.3 Test Conditions
+
+
+
+The controller was tested for:
+
+
+
+\* Zero attitude error.
+
+\* Positive pitch error.
+
+\* Non-zero angular rate.
+
+\* Command saturation.
+
+
+
+\### 6.4 Test Results
+
+
+
+| Test condition       | Observed behaviour                       |
+
+| -------------------- | ---------------------------------------- |
+
+| Zero error           | Zero TVC command                         |
+
+| Positive pitch error | Restoring pitch command                  |
+
+| Positive pitch rate  | Rate-damping response                    |
+
+| Command saturation   | Pitch and yaw commands restricted to ±5° |
+
+
+
+\*\*Result:\*\* All reported attitude controller tests passed.
+
+
+
+\---
+
+
+
+\## 7. Closed-Loop Attitude Correction Simulation
+
+
+
+\### 7.1 Objective
+
+
+
+To evaluate the time-domain response of the attitude controller when the vehicle starts with a pitch and yaw error.
+
+
+
+\### 7.2 Simulation Setup
+
+
+
+| Parameter           | Value |
+
+| ------------------- | ----: |
+
+| Initial pitch error |    2° |
+
+| Initial yaw error   |    2° |
+
+| Target pitch        |    0° |
+
+| Target yaw          |    0° |
+
+| Simulation duration |  10 s |
+
+| Numerical solver    | ode45 |
+
+
+
+\### 7.3 Recorded Results
+
+
+
+| Performance parameter |            Pitch |              Yaw |
+
+| --------------------- | ---------------: | ---------------: |
+
+| Initial error         |               2° |               2° |
+
+| Final error           | Approximately 0° | Approximately 0° |
+
+| Overshoot             |         11.8369% |         11.8120% |
+
+| Settling time         |         2.5658 s |         2.5658 s |
+
+
+
+The settling time was measured using a ±0.05° error tolerance.
+
+
+
+\### 7.4 Interpretation
+
+
+
+The simulation showed that the controller reduced the initial pitch and yaw errors and brought the vehicle close to the target attitude.
+
+
+
+The response also exhibited overshoot, demonstrating the importance of considering both steady-state error and transient response when evaluating a controller.
+
+
+
+These results describe the particular simulated initial conditions and controller gains. They do not establish performance under every flight condition.
+
+
+
+\*\*Result:\*\* The closed-loop attitude correction scenario completed successfully with the recorded performance values.
+
+
+
+\---
+
+
+
+\## 8. TVC Actuator Testing
+
+
+
+\### 8.1 Objective
+
+
+
+To verify normal actuator operation, stuck-actuator behaviour, and physical deflection saturation.
+
+
+
+\### 8.2 Actuator Model
+
+
+
+The actuator receives a commanded pitch and yaw deflection and produces the actual deflection applied to the thrust-vector model.
+
+
+
+The model supports:
+
+
+
+\* Normal actuator operation.
+
+\* Stuck actuator fault.
+
+\* Physical deflection limits.
+
+
+
+\### 8.3 Test Conditions and Results
+
+
+
+| Test                | Commanded pitch | Actual pitch | Result |
+
+| ------------------- | --------------: | -----------: | ------ |
+
+| Normal operation    |              3° |           3° | Passed |
+
+| Stuck actuator      |              3° |           1° | Passed |
+
+| Positive saturation |        Above 5° |           5° | Passed |
+
+| Negative saturation |       Below −5° |          −5° | Passed |
+
+
+
+The stuck-actuator test demonstrated that the actual deflection remains at the specified stuck position even when the commanded deflection changes.
+
+
+
+\*\*Result:\*\* All reported actuator unit tests passed.
+
+
+
+\---
+
+
+
+\## 9. TVC Actuator Fault Integration Testing
+
+
+
+\### 9.1 Objective
+
+
+
+To verify that a stuck TVC actuator fault affects the complete 6DOF vehicle dynamics model.
+
+
+
+The integration connects the actuator fault model to the thrust force and moment calculations, which are then used by the vehicle rotational equations.
+
+
+
+\### 9.2 Test Conditions
+
+
+
+\*\*Test 1 — Healthy actuator\*\*
+
+
+
+\* Throttle command: 1.0.
+
+\* Pitch TVC command: 0°.
+
+\* Yaw TVC command: 0°.
+
+\* Actuator fault disabled.
+
+
+
+\*\*Test 2 — Stuck pitch actuator\*\*
+
+
+
+\* Throttle command: 1.0.
+
+\* Pitch TVC command: 0°.
+
+\* Yaw TVC command: 0°.
+
+\* Actuator stuck at 1° pitch deflection.
+
+
+
+\### 9.3 Recorded Results
+
+
+
+| Condition         | Pitch angular acceleration | Yaw angular acceleration |
+
+| ----------------- | -------------------------: | -----------------------: |
+
+| Healthy actuator  |                   0 rad/s² |                 0 rad/s² |
+
+| Stuck at 1° pitch |           −0.088216 rad/s² |                 0 rad/s² |
+
+
+
+\### 9.4 Interpretation
+
+
+
+Under healthy operation, zero TVC commands resulted in zero pitch and yaw angular acceleration from the TVC-generated moments.
+
+
+
+Under the stuck-actuator condition, the actual pitch deflection remained at 1° despite the zero command.
+
+
+
+This caused the thrust vector to become misaligned with the vehicle's longitudinal axis. The resulting thrust moment generated a non-zero pitch angular acceleration.
+
+
+
+\*\*Result:\*\* The stuck-actuator fault successfully propagated through the actuator, thrust-vector force and moment calculations, and 6DOF rotational dynamics.
+
+
+
+\---
+
+
+
+\## 10. Regression Testing
+
+
+
+\### 10.1 Objective
+
+
+
+To verify that the new actuator fault integration did not break previously tested functionality.
+
+
+
+\### 10.2 Regression Test Suite
+
+
+
+| Test script                           | Functionality verified                                           | Result |
+
+| ------------------------------------- | ---------------------------------------------------------------- | ------ |
+
+| `test\_6dof\_dynamics`                  | DCM, gravity, translational dynamics and velocity transformation | Passed |
+
+| `test\_6dof\_tvc\_integration`           | TVC moments integrated into 6DOF dynamics                        | Passed |
+
+| `test\_tvc\_actuator`                   | Normal, stuck and saturated actuator operation                   | Passed |
+
+| `test\_tvc\_actuator\_fault\_integration` | Fault propagation into 6DOF dynamics                             | Passed |
+
+
+
+All four tests completed successfully in the recorded MATLAB output.
+
+
+
+\---
+
+
+
+\## 11. Debugging and Corrections During Testing
+
+
+
+Several issues were encountered and resolved during the testing process.
+
+
+
+\### 11.1 State Vector Dimension Mismatch
+
+
+
+\*\*Issue:\*\* The 6DOF dynamics function attempted to access the 13th state element for vehicle mass, but the test supplied only 12 elements.
+
+
+
+\*\*Correction:\*\* The test state was changed to a 13-element vector, and the 13th element was initialized with the initial vehicle mass.
+
+
+
+```matlab
+
+x\_test = zeros(13,1);
+
+x\_test(13) = vehicle.mass.initial;
+
+```
+
+
+
+\### 11.2 Missing Default Throttle Input
+
+
+
+\*\*Issue:\*\* The updated 6DOF function used `throttleCommand`, but older test calls supplied only the state and vehicle parameters.
+
+
+
+\*\*Correction:\*\* Default input handling was added so that omitted throttle, pitch, and yaw commands are initialized to zero.
+
+
+
+This preserved compatibility with existing two-input test calls.
+
+
+
+\### 11.3 Missing Commanded Deflection Variable
+
+
+
+\*\*Issue:\*\* The actuator model was called using `commandedDeflection` before the variable had been constructed.
+
+
+
+\*\*Correction:\*\* Pitch and yaw commands were combined into a two-element column vector.
+
+
+
+```matlab
+
+commandedDeflection = \[
+
+&#x20;   pitchTvcCommand;
+
+&#x20;   yawTvcCommand
+
+];
+
+```
+
+
+
+\### 11.4 Hardcoded Healthy Actuator Configuration
+
+
+
+\*\*Issue:\*\* The initial integration used a hardcoded healthy actuator configuration, preventing an externally supplied fault from reaching the actuator.
+
+
+
+\*\*Correction:\*\* The externally supplied `actuatorFault` configuration was passed directly to `ares\_tvc\_actuator`.
+
+
+
+These corrections restored the expected input flow and allowed the integration tests to complete successfully.
+
+
+
+\---
+
+
+
+\## 12. Overall Testing Summary
+
+
+
+The following table summarizes the testing activities documented in this report.
+
+
+
+| Subsystem                  | Testing activity                                | Recorded status |
+
+| -------------------------- | ----------------------------------------------- | --------------- |
+
+| Coordinate transformations | DCM and body-to-NED tests                       | Passed          |
+
+| Gravity model              | Gravity magnitude and direction                 | Passed          |
+
+| 6DOF dynamics              | Translational and rotational dynamics checks    | Passed          |
+
+| TVC direction              | Deflection and thrust direction                 | Passed          |
+
+| TVC force and moment       | Force components and moment calculations        | Passed          |
+
+| TVC integration            | Force and moment propagation into 6DOF          | Passed          |
+
+| Attitude controller        | Error response and saturation                   | Passed          |
+
+| Attitude simulation        | Time-domain correction and performance analysis | Completed       |
+
+| TVC actuator               | Normal, stuck and saturation tests              | Passed          |
+
+| Actuator fault integration | Stuck fault propagation into 6DOF               | Passed          |
+
+| Regression testing         | Four existing and new test scripts              | Passed          |
+
+
+
+\---
+
+
+
+\## 13. Future Testing Work
+
+
+
+The current tests establish the behaviour of the implemented components under the specific conditions described in this document. Further testing is required before making broader claims about the complete vehicle or its fault-tolerant performance.
+
+
+
+Planned work includes:
+
+
+
+1\. Closed-loop attitude simulation with a stuck TVC actuator.
+
+2\. Comparison of healthy and faulty actuator responses over time.
+
+3\. Sensor fault modelling and testing.
+
+4\. Fault detection, isolation and diagnosis (FDIR).
+
+5\. Fault classification using machine learning.
+
+6\. Fault-tolerant control and recovery strategies.
+
+7\. Integrated flight scenario testing under different initial conditions and disturbances.
+
+
+
+\---
+
+
+
+\## 14. Conclusion
+
+
+
+The ARES dynamics and TVC testing activities verified the implemented coordinate transformations, gravity calculations, six-degree-of-freedom equations, thrust-vector force and moment calculations, attitude controller, and actuator fault model under the recorded test conditions.
+
+
+
+The integration testing demonstrated that a stuck TVC actuator can introduce an unintended thrust moment and affect the angular acceleration of the simulated vehicle.
+
+
+
+The regression tests also confirmed that the newly integrated actuator fault functionality did not disrupt the previously tested dynamics and TVC components.
+
+
+
+These results provide a validated development baseline for the next stage of ARES: time-domain fault simulation, fault detection, and fault-tolerant control.
+
+
+
