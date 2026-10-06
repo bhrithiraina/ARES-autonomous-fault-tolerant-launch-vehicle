@@ -47,7 +47,7 @@ healthyFault.stuckDeflection = [0; 0];
 
 stuckFault.enabled = true;
 stuckFault.type = 'stuck';
-stuckFault.stuckDeflection = [deg2rad(1); 0];
+stuckFault.stuckDeflection = [deg2rad(-1); 0];
 
 [tFault, xFault] = ode45( ...
     @(t,x) ares_attitude_closed_loop_rhs( ...
@@ -69,7 +69,7 @@ fprintf('HEALTHY ACTUATOR\n');
 fprintf('Final pitch: %.4f deg\n', pitchHealthy(end));
 fprintf('Final yaw:   %.4f deg\n\n', yawHealthy(end));
 
-fprintf('STUCK ACTUATOR\n');
+fprintf('STUCK ACTUATOR (-1 DEG PITCH)\n');
 fprintf('Final pitch: %.4f deg\n', pitchFault(end));
 fprintf('Final yaw:   %.4f deg\n\n', yawFault(end));
 
@@ -111,18 +111,34 @@ legend('Healthy actuator', 'Stuck actuator', ...
 
 pitchRateFault = rad2deg(xFault(:,11));
 
-idx90 = find(pitchFault <= -90, 1, 'first');
+%% Fault divergence analysis
 
-if ~isempty(idx90)
+pitchRateFault = rad2deg(xFault(:,11));
 
-    fprintf('\nFAULT DIVERGENCE ANALYSIS\n');
-    fprintf('Pitch crossed -90 deg at: %.4f s\n', tFault(idx90));
+idxNegative90 = find(pitchFault <= -90, 1, 'first');
+idxPositive90 = find(pitchFault >= 90, 1, 'first');
+
+fprintf('\nFAULT DIVERGENCE ANALYSIS\n');
+
+if ~isempty(idxNegative90)
+
+    fprintf('Pitch crossed -90 deg at: %.4f s\n', ...
+        tFault(idxNegative90));
+
     fprintf('Pitch rate at -90 deg: %.4f deg/s\n', ...
-        pitchRateFault(idx90));
+        pitchRateFault(idxNegative90));
+
+elseif ~isempty(idxPositive90)
+
+    fprintf('Pitch crossed +90 deg at: %.4f s\n', ...
+        tFault(idxPositive90));
+
+    fprintf('Pitch rate at +90 deg: %.4f deg/s\n', ...
+        pitchRateFault(idxPositive90));
 
 else
 
-    fprintf('\nFault did not cross -90 deg.\n');
+    fprintf('Fault did not cross +/-90 deg.\n');
 
 end
 
