@@ -5,6 +5,10 @@ close all;
 fprintf('ARES TVC ACTUATOR FAULT SIMULATION\n');
 fprintf('==================================\n\n');
 
+%% Fault configuration
+
+stuckPitchDeg = -1;
+
 %% Vehicle and initial conditions
 
 vehicle = ares_vehicle_parameters();
@@ -47,7 +51,7 @@ healthyFault.stuckDeflection = [0; 0];
 
 stuckFault.enabled = true;
 stuckFault.type = 'stuck';
-stuckFault.stuckDeflection = [deg2rad(-1); 0];
+stuckFault.stuckDeflection = [deg2rad(stuckPitchDeg); 0];
 
 [tFault, xFault] = ode45( ...
     @(t,x) ares_attitude_closed_loop_rhs( ...
@@ -69,7 +73,7 @@ fprintf('HEALTHY ACTUATOR\n');
 fprintf('Final pitch: %.4f deg\n', pitchHealthy(end));
 fprintf('Final yaw:   %.4f deg\n\n', yawHealthy(end));
 
-fprintf('STUCK ACTUATOR (-1 DEG PITCH)\n');
+fprintf('STUCK ACTUATOR (%+.1f DEG PITCH)\n', stuckPitchDeg);
 fprintf('Final pitch: %.4f deg\n', pitchFault(end));
 fprintf('Final yaw:   %.4f deg\n\n', yawFault(end));
 
@@ -146,10 +150,14 @@ fprintf('Simulation completed.\n');
 
 %% Save simulation results
 
-save('results/tvc_actuator_fault_minus1deg_results.mat', ...
+resultFile = sprintf( ...
+    'results/tvc_actuator_fault_%+gdeg_results.mat', ...
+    stuckPitchDeg);
+
+save(resultFile, ...
     'tHealthy', 'xHealthy', ...
     'tFault', 'xFault', ...
     'pitchHealthy', 'yawHealthy', ...
     'pitchFault', 'yawFault');
 
-fprintf('Results saved to results/tvc_actuator_fault_minus1deg_results.mat');
+fprintf('Results saved to %s\n', resultFile);
