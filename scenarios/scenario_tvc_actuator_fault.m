@@ -7,7 +7,7 @@ fprintf('==================================\n\n');
 
 %% Fault configuration
 
-stuckPitchDeg = -1;
+stuckPitchDeg = 3;
 
 %% Vehicle and initial conditions
 
@@ -111,9 +111,6 @@ title('ARES Yaw Response: Healthy vs Stuck TVC');
 legend('Healthy actuator', 'Stuck actuator', ...
     'Location', 'best');
 
-%% Fault divergence analysis
-
-pitchRateFault = rad2deg(xFault(:,11));
 
 %% Fault divergence analysis
 
