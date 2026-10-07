@@ -150,9 +150,19 @@ fprintf('Simulation completed.\n');
 
 %% Save simulation results
 
+%% Generate readable result filename
+
+if stuckPitchDeg < 0
+    faultName = sprintf('minus%gdeg', abs(stuckPitchDeg));
+elseif stuckPitchDeg > 0
+    faultName = sprintf('plus%gdeg', stuckPitchDeg);
+else
+    faultName = 'zeroDeg';
+end
+
 resultFile = sprintf( ...
-    'results/tvc_actuator_fault_%+gdeg_results.mat', ...
-    stuckPitchDeg);
+    'results/tvc_actuator_fault_%s_results.mat', ...
+    faultName);
 
 save(resultFile, ...
     'tHealthy', 'xHealthy', ...
