@@ -55,6 +55,50 @@ stuckFault.stuckDeflection = [
 pitchFault = rad2deg(xFault(:,8));
 pitchRateFault = rad2deg(xFault(:,11));
 
+%% Sampled early TVC fault detection
+
+sampleRate = 100;
+sampleTime = (tFault(1):1/sampleRate:tFault(end))';
+
+residualThreshold = deg2rad(0.5);
+requiredSamples = 5;
+persistenceCounter = 0;
+
+earlyDetectionTime = NaN;
+
+for k = 1:numel(sampleTime)
+
+    % Use the simulated state at this sample time
+    state = interp1(tFault, xFault, sampleTime(k), 'linear')';
+
+    attitude = state(7:9);
+    angularRate = state(10:12);
+
+    % Recalculate commanded TVC deflection
+    [pitchCommand, yawCommand] = ...
+        ares_attitude_controller( ...
+        attitude, angularRate, ...
+        targetAttitude, Kp, Kd, vehicle);
+
+    commandedDeflection = [pitchCommand; yawCommand];
+
+    % Obtain actual deflection from the faulty actuator model
+    [actualDeflection, ~] = ares_tvc_actuator( ...
+        commandedDeflection, stuckFault, vehicle);
+
+    % Run the early detector with persistent counter
+    [earlyFaultDetected, residual, persistenceCounter] = ...
+        ares_tvc_early_fault_detector( ...
+        commandedDeflection, actualDeflection, ...
+        residualThreshold, requiredSamples, ...
+        persistenceCounter);
+
+    if earlyFaultDetected
+        earlyDetectionTime = sampleTime(k);
+        break;
+    end
+end
+
 %% Detect pitch divergence
 
 idxNegative90 = find(pitchFault <= -90, 1, 'first');
@@ -73,6 +117,26 @@ elseif ~isempty(idxPositive90)
     divergenceTime = tFault(idxPositive90);
     divergenceRate = pitchRateFault(idxPositive90);
 
+end
+
+%% Display early-detection result
+
+fprintf('EARLY TVC FAULT DETECTION\n');
+
+if isnan(earlyDetectionTime)
+    fprintf('No early fault detected.\n\n');
+else
+    fprintf('Early detection time: %.4f s\n', ...
+        earlyDetectionTime);
+    fprintf('Divergence time:      %.4f s\n', ...
+        divergenceTime);
+
+    if ~isnan(divergenceTime)
+        fprintf('Detection lead time:  %.4f s\n\n', ...
+            divergenceTime - earlyDetectionTime);
+    else
+        fprintf('No divergence occurred in the simulation.\n\n');
+    end
 end
 
 %% Run FDIR pipeline
