@@ -1,89 +1,75 @@
-%% ARES 6DOF TVC INTEGRATION TEST
 
-clear;
-clc;
+function tests = test_6dof_tvc_integration
+% ARES 6DOF TVC integration tests
 
-fprintf('ARES 6DOF TVC INTEGRATION TEST\n');
-fprintf('============================================\n');
+tests = functiontests(localfunctions);
 
-%% Vehicle and initial state
+end
+
+%% Shared setup: runs before each test
+
+function setupOnce(testCase)
 
 vehicle = ares_vehicle_parameters();
 x = ares_state_definition();
 
-throttleCommand = 1.0;
+testCase.TestData.vehicle = vehicle;
+testCase.TestData.x = x;
+testCase.TestData.throttleCommand = 1.0;
 
-%% Zero TVC
+end
 
-dx_zero = ares_6dof_rhs( ...
-    x, vehicle, ...
-    throttleCommand, ...
-    0, ...
-    0);
+%% Test 1: Zero TVC
 
-fprintf('\nZero TVC:\n');
-fprintf('Pitch angular acceleration = %.6f rad/s^2\n', dx_zero(11));
-fprintf('Yaw angular acceleration   = %.6f rad/s^2\n', dx_zero(12));
+function test_ZeroTVC(testCase)
 
-assert(abs(dx_zero(11)) < 1e-10);
-assert(abs(dx_zero(12)) < 1e-10);
+vehicle = testCase.TestData.vehicle;
+x = testCase.TestData.x;
+throttleCommand = testCase.TestData.throttleCommand;
 
-%% +5 degree pitch TVC
+dx = ares_6dof_rhs(x, vehicle, throttleCommand, 0, 0);
+
+verifyLessThan(testCase, abs(dx(11)), 1e-10);
+verifyLessThan(testCase, abs(dx(12)), 1e-10);
+
+end
+
+%% Test 2: Positive 5-degree pitch TVC
+
+function test_5DegreePitchTVC(testCase)
+
+vehicle = testCase.TestData.vehicle;
+x = testCase.TestData.x;
+throttleCommand = testCase.TestData.throttleCommand;
 
 pitchCommand = vehicle.tvc.maxDeflectionRad;
 
-dx_pitch = ares_6dof_rhs( ...
-    x, vehicle, ...
-    throttleCommand, ...
-    pitchCommand, ...
-    0);
+dx = ares_6dof_rhs(x, vehicle, throttleCommand, pitchCommand, 0);
 
-expectedPitchMoment = ...
-    -10 * vehicle.propulsion.maxThrust * ...
-    sin(pitchCommand);
+expectedMoment = -10 * vehicle.propulsion.maxThrust * sin(pitchCommand);
+expectedAngularAcceleration = expectedMoment / vehicle.inertia.Iyy;
 
-expectedPitchAngularAcceleration = ...
-    expectedPitchMoment / vehicle.inertia.Iyy;
+verifyEqual(testCase, dx(11), expectedAngularAcceleration, ...
+    'AbsTol', 1e-10);
 
-fprintf('\n+5 deg pitch TVC:\n');
-fprintf('Expected pitch moment       = %.2f N*m\n', ...
-    expectedPitchMoment);
-fprintf('Actual pitch angular accel. = %.6f rad/s^2\n', ...
-    dx_pitch(11));
-fprintf('Expected angular accel.     = %.6f rad/s^2\n', ...
-    expectedPitchAngularAcceleration);
+end
 
-assert(abs( ...
-    dx_pitch(11) - expectedPitchAngularAcceleration) < 1e-10);
+%% Test 3: Positive 5-degree yaw TVC
 
-%% +5 degree yaw TVC
+function test_5DegreeYawTVC(testCase)
+
+vehicle = testCase.TestData.vehicle;
+x = testCase.TestData.x;
+throttleCommand = testCase.TestData.throttleCommand;
 
 yawCommand = vehicle.tvc.maxDeflectionRad;
 
-dx_yaw = ares_6dof_rhs( ...
-    x, vehicle, ...
-    throttleCommand, ...
-    0, ...
-    yawCommand);
+dx = ares_6dof_rhs(x, vehicle, throttleCommand, 0, yawCommand);
 
-expectedYawMoment = ...
-    -10 * vehicle.propulsion.maxThrust * ...
-    sin(yawCommand);
+expectedMoment = -10 * vehicle.propulsion.maxThrust * sin(yawCommand);
+expectedAngularAcceleration = expectedMoment / vehicle.inertia.Izz;
 
-expectedYawAngularAcceleration = ...
-    expectedYawMoment / vehicle.inertia.Izz;
+verifyEqual(testCase, dx(12), expectedAngularAcceleration, ...
+    'AbsTol', 1e-10);
 
-fprintf('\n+5 deg yaw TVC:\n');
-fprintf('Expected yaw moment         = %.2f N*m\n', ...
-    expectedYawMoment);
-fprintf('Actual yaw angular accel.   = %.6f rad/s^2\n', ...
-    dx_yaw(12));
-fprintf('Expected angular accel.     = %.6f rad/s^2\n', ...
-    expectedYawAngularAcceleration);
-
-assert(abs( ...
-    dx_yaw(12) - expectedYawAngularAcceleration) < 1e-10);
-
-fprintf('\n============================================\n');
-fprintf('ALL 6DOF TVC INTEGRATION TESTS PASSED\n');
-fprintf('============================================\n');
+end
