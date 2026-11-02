@@ -1,74 +1,61 @@
-%% ARES ACCELERATION TO THROTTLE TEST
 
-clear;
-clc;
-close all;
+function tests = test_acceleration_to_throttle
+% ARES acceleration-to-throttle tests
 
-%% Vehicle parameters
+tests = functiontests(localfunctions);
+
+end
+
+%% Initialize vehicle parameters before each test
+
+function setup(testCase)
 
 vehicle = ares_vehicle_parameters();
 
-mass = vehicle.mass.initial;
-gravity = vehicle.constants.g0;
-maxThrust = vehicle.propulsion.maxThrust;
+testCase.TestData.mass = vehicle.mass.initial;
+testCase.TestData.gravity = vehicle.constants.g0;
+testCase.TestData.maxThrust = vehicle.propulsion.maxThrust;
+
+end
 
 %% Test acceleration commands
 
+function test_AccelerationCommands(testCase)
+
+mass = testCase.TestData.mass;
+gravity = testCase.TestData.gravity;
+maxThrust = testCase.TestData.maxThrust;
+
 accelerationCommands = [-20 -5 0 5 10];
-
-fprintf('\n');
-fprintf('============================================\n');
-fprintf('ARES ACCELERATION TO THROTTLE TEST\n');
-fprintf('============================================\n');
-
-fprintf('\n');
-fprintf(['Acceleration [m/s^2]   Required Thrust [N]   ', ...
-    'Throttle\n']);
-
-fprintf('---------------------------------------------------------\n');
 
 for k = 1:length(accelerationCommands)
 
     accelerationCommand = accelerationCommands(k);
 
-    requiredThrust = ...
-        mass * (accelerationCommand + gravity);
+    throttleCommand = ares_acceleration_to_throttle( ...
+        accelerationCommand, mass, gravity, maxThrust);
 
-    throttleCommand = ...
-        ares_acceleration_to_throttle( ...
-        accelerationCommand, ...
-        mass, ...
-        gravity, ...
-        maxThrust);
+    verifyGreaterThanOrEqual(testCase, throttleCommand, 0);
+    verifyLessThanOrEqual(testCase, throttleCommand, 1);
 
-    fprintf('%12.2f          %12.2f       %8.4f\n', ...
-        accelerationCommand, ...
-        requiredThrust, ...
-        throttleCommand);
-
-    %% Validation
-
-    assert(throttleCommand >= 0 && ...
-        throttleCommand <= 1, ...
-        'Throttle command outside valid range.');
+end
 
 end
 
 %% Hover validation
 
-hoverThrottle = ...
-    ares_acceleration_to_throttle( ...
+function test_HoverValidation(testCase)
+
+mass = testCase.TestData.mass;
+gravity = testCase.TestData.gravity;
+maxThrust = testCase.TestData.maxThrust;
+
+hoverThrottle = ares_acceleration_to_throttle( ...
     0, mass, gravity, maxThrust);
 
-expectedHoverThrottle = ...
-    (mass * gravity) / maxThrust;
+expectedHoverThrottle = (mass * gravity) / maxThrust;
 
-assert(abs(hoverThrottle - expectedHoverThrottle) < 1e-12, ...
-    'Hover throttle calculation is incorrect.');
+verifyEqual(testCase, hoverThrottle, expectedHoverThrottle, ...
+    'AbsTol', 1e-12);
 
-fprintf('\n');
-fprintf('Hover throttle = %.4f\n', hoverThrottle);
-
-fprintf('\n');
-fprintf('ALL ACCELERATION TO THROTTLE TESTS PASSED\n');
-fprintf('============================================\n');
+end
