@@ -1,21 +1,23 @@
-%% ARES DRAG-COMPENSATED ACCELERATION TO THROTTLE TEST
+function tests = test_acceleration_to_throttle_drag
+% ARES DRAG-COMPENSATED ACCELERATION TO THROTTLE TEST
 
-clear;
-clc;
-close all;
+tests = functiontests(localfunctions);
 
-%% Test vehicle parameters
+end
 
+
+function test_DragCompensatedThrottle(testCase)
+
+% Vehicle parameters
 vehicle = ares_vehicle_parameters();
 
 mass = vehicle.mass.initial;
 gravity = vehicle.constants.g0;
 maxThrust = vehicle.propulsion.maxThrust;
 
-%% Test conditions
-
+% Test conditions
 accelerationCommands = [-5 0 2 5];
-dragMagnitude = 10000;      % [N]
+dragMagnitude = 10000;  % [N]
 
 fprintf('\n');
 fprintf('============================================\n');
@@ -26,8 +28,7 @@ fprintf('\n');
 fprintf('Acceleration [m/s^2]   Drag [N]   Throttle\n');
 fprintf('--------------------------------------------\n');
 
-%% Run tests
-
+% Run acceleration command cases
 for k = 1:length(accelerationCommands)
 
     accelerationCommand = accelerationCommands(k);
@@ -45,74 +46,54 @@ for k = 1:length(accelerationCommands)
         dragMagnitude, ...
         throttleCommand);
 
+    % Throttle must remain within physical limits
+    verifyGreaterThanOrEqual(testCase, throttleCommand, 0);
+    verifyLessThanOrEqual(testCase, throttleCommand, 1);
+
 end
 
-%% Manual verification
-
 % Zero acceleration case
-%
-% Required thrust:
-% T = m*g + D
+% Required thrust: T = m*g + D
 
-expectedThrust = ...
-    mass * gravity + dragMagnitude;
-
-expectedThrottle = ...
-    expectedThrust / maxThrust;
+expectedThrust = mass * gravity + dragMagnitude;
+expectedThrottle = expectedThrust / maxThrust;
 
 actualThrottle = ...
     ares_acceleration_to_throttle_drag( ...
-    0, ...
-    mass, ...
-    gravity, ...
-    dragMagnitude, ...
-    maxThrust);
+    0, mass, gravity, dragMagnitude, maxThrust);
 
-assert(abs(actualThrottle - expectedThrottle) < 1e-12, ...
+verifyEqual(testCase, actualThrottle, expectedThrottle, ...
+    'AbsTol', 1e-12, ...
     'Drag-compensated throttle calculation is incorrect.');
 
-%% Saturation test
-
+% Saturation test
 highAcceleration = 10;
 
 saturatedThrottle = ...
     ares_acceleration_to_throttle_drag( ...
-    highAcceleration, ...
-    mass, ...
-    gravity, ...
-    dragMagnitude, ...
-    maxThrust);
+    highAcceleration, mass, gravity, dragMagnitude, maxThrust);
 
-assert(saturatedThrottle == 1, ...
+verifyEqual(testCase, saturatedThrottle, 1, ...
     'Throttle did not saturate at 1.');
 
-%% Zero-drag comparison
-
+% Zero-drag comparison
 baselineThrottle = ...
     ares_acceleration_to_throttle( ...
-    0, ...
-    mass, ...
-    gravity, ...
-    maxThrust);
+    0, mass, gravity, maxThrust);
 
 dragCompensatedThrottle = ...
     ares_acceleration_to_throttle_drag( ...
-    0, ...
-    mass, ...
-    gravity, ...
-    dragMagnitude, ...
-    maxThrust);
+    0, mass, gravity, dragMagnitude, maxThrust);
 
-assert(dragCompensatedThrottle > baselineThrottle, ...
+verifyGreaterThan(testCase, dragCompensatedThrottle, baselineThrottle, ...
     'Drag compensation did not increase throttle.');
 
 fprintf('\n');
-fprintf('Zero-drag throttle      = %.4f\n', ...
-    baselineThrottle);
-
-fprintf('With 10 kN drag         = %.4f\n', ...
-    dragCompensatedThrottle);
+fprintf('Zero-drag throttle      = %.4f\n', baselineThrottle);
+fprintf('With 10 kN drag         = %.4f\n', dragCompensatedThrottle);
 
 fprintf('\n');
 fprintf('ALL DRAG-COMPENSATED CONTROL TESTS PASSED\n');
 fprintf('============================================\n');
+
+end
