@@ -1,22 +1,28 @@
-%% ARES GUIDANCE + CONTROL INTEGRATION TEST
-clear;
-clc;
-close all;
+function tests = test_guidance_control_integration
+% ARES guidance, control and vehicle dynamics integration test
 
+tests = functiontests(localfunctions);
+
+end
+
+%% Guidance-control-dynamics integration
+
+function test_GuidanceControlDynamics(testCase)
+
+% Vehicle
 vehicle = ares_vehicle_parameters();
 
-%% Initial state
+% Initial state
 x = ares_state_definition();
 
-%% Guidance parameters
-targetAltitude = 100;     % [m]
-targetVelocity = 0;       % [m/s]
+% Guidance parameters
+targetAltitude = 100;
+targetVelocity = 0;
 
-altitudeGain = 0.02;      % [1/s^2]
-velocityGain = 0.20;      % [1/s]
+altitudeGain = 0.02;
+velocityGain = 0.20;
 
-%% Initial conditions
-
+% Initial conditions
 altitude = -x(3);
 
 C_bn = ares_body_to_ned_dcm( ...
@@ -26,9 +32,8 @@ velocity_ned = C_bn * x(4:6);
 
 verticalVelocity = -velocity_ned(3);
 
-%% Guidance
-accelerationCommand = ...
-    ares_guidance_acceleration( ...
+% Guidance
+accelerationCommand = ares_guidance_acceleration( ...
     altitude, ...
     verticalVelocity, ...
     targetAltitude, ...
@@ -36,46 +41,38 @@ accelerationCommand = ...
     altitudeGain, ...
     velocityGain);
 
-%% Control
-throttleCommand = ...
-    ares_acceleration_to_throttle( ...
+% Control
+throttleCommand = ares_acceleration_to_throttle( ...
     accelerationCommand, ...
     x(13), ...
     vehicle.constants.g0, ...
     vehicle.propulsion.maxThrust);
 
-%% Vehicle dynamics
-dx = ares_6dof_rhs( ...
-    x, ...
-    vehicle, ...
-    throttleCommand);
+% Vehicle dynamics
+dx = ares_6dof_rhs(x, vehicle, throttleCommand);
 
-%% Display results
+% Validation
+verifyGreaterThanOrEqual(testCase, throttleCommand, 0, ...
+    'Throttle command is below zero.');
 
-fprintf('\n');
-fprintf('============================================\n');
-fprintf('ARES GUIDANCE + CONTROL INTEGRATION TEST\n');
-fprintf('============================================\n');
+verifyLessThanOrEqual(testCase, throttleCommand, 1, ...
+    'Throttle command exceeds one.');
 
-fprintf('\n');
+verifyLessThanOrEqual(testCase, dx(13), 0, ...
+    'Vehicle mass should not increase during powered flight.');
+
+verifyTrue(testCase, all(isfinite(dx)), ...
+    'Vehicle dynamics returned invalid derivatives.');
+
+% Display results
+fprintf('\nARES GUIDANCE + CONTROL INTEGRATION TEST\n');
 fprintf('Altitude              = %.2f m\n', altitude);
 fprintf('Vertical velocity     = %.2f m/s\n', verticalVelocity);
 fprintf('Target altitude       = %.2f m\n', targetAltitude);
 fprintf('Acceleration command  = %.4f m/s^2\n', ...
     accelerationCommand);
-fprintf('Throttle command      = %.4f\n', ...
-    throttleCommand);
+fprintf('Throttle command      = %.4f\n', throttleCommand);
 fprintf('Mass                  = %.2f kg\n', x(13));
 fprintf('Mass rate             = %.4f kg/s\n', dx(13));
 
-%% Validation
-
-assert(throttleCommand >= 0 && throttleCommand <= 1, ...
-    'Throttle command is outside valid range.');
-
-assert(dx(13) <= 0, ...
-    'Vehicle mass should not increase during powered flight.');
-
-fprintf('\n');
-fprintf('GUIDANCE -> CONTROL -> DYNAMICS CHAIN PASSED\n');
-fprintf('============================================\n');
+end
