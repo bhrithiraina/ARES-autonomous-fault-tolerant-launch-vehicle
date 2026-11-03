@@ -1,18 +1,21 @@
-clc;
-clear;
+function tests = test_tvc_random_noise_robustness
+tests = functiontests(localfunctions);
+end
+
+function testRandomNoiseRobustness(testCase)
 
 fprintf('ARES RANDOM NOISE ROBUSTNESS TEST\n');
 fprintf('=================================\n\n');
 
-rng(42);  % Reproducible random noise
-
+%% Common parameters
 threshold = deg2rad(0.5);
 requiredSamples = 5;
 sampleCount = 1000;
+noiseStdDeg = 0.15;
 
 %% Test 1: Healthy signal with random noise
+rng(42);
 
-noiseStdDeg = 0.15;
 noiseDeg = noiseStdDeg * randn(sampleCount, 1);
 
 counter = 0;
@@ -31,13 +34,12 @@ for k = 1:sampleCount
     end
 end
 
-assert(~faultDetected, ...
+verifyFalse(testCase, faultDetected, ...
     'Healthy random noise triggered a fault.');
 
 fprintf('Test 1 passed: healthy noise did not trigger a fault.\n');
 
 %% Test 2: Persistent fault with random noise
-
 rng(42);
 
 faultResidualDeg = 2.0;
@@ -62,10 +64,15 @@ for k = 1:sampleCount
     end
 end
 
-assert(faultDetected, ...
+verifyTrue(testCase, faultDetected, ...
     'Persistent fault was not detected with random noise.');
+
+verifyEqual(testCase, detectionSample, 5, ...
+    'Persistent fault should be detected on sample five.');
 
 fprintf('Test 2 passed: persistent fault detected with noise.\n');
 fprintf('Detection sample: %d\n', detectionSample);
 
 fprintf('\nALL RANDOM NOISE ROBUSTNESS TESTS PASSED\n');
+
+end
