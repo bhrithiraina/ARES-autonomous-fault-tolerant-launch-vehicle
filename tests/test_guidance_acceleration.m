@@ -1,19 +1,21 @@
-%% ARES GUIDANCE ACCELERATION TEST
+function tests = test_guidance_acceleration
+% ARES GUIDANCE ACCELERATION TEST
 
-clear;
-clc;
-close all;
+tests = functiontests(localfunctions);
 
-%% Guidance parameters
+end
 
+
+function test_GuidanceAccelerationCommands(testCase)
+
+% Guidance parameters
 targetAltitude = 100;
 targetVelocity = 0;
 
 altitudeGain = 0.01;
 velocityGain = 0.20;
 
-%% Test conditions
-
+% Test conditions
 altitudes = [0 50 90 95 95 100 105];
 
 verticalVelocities = ...
@@ -49,9 +51,8 @@ for k = 1:length(altitudes)
         verticalVelocity, ...
         accelerationCommand);
 
-    %% Basic validation
-
-    assert(isfinite(accelerationCommand), ...
+    % Verify acceleration command is finite
+    verifyTrue(testCase, isfinite(accelerationCommand), ...
         'Acceleration command is not finite.');
 
 end
@@ -59,3 +60,5 @@ end
 fprintf('\n');
 fprintf('ALL GUIDANCE ACCELERATION TESTS PASSED\n');
 fprintf('============================================\n');
+
+end
