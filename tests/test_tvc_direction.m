@@ -1,67 +1,70 @@
-%% ARES TVC DIRECTION TEST
+function tests = test_tvc_direction
+% ARES TVC direction tests
 
-clear;
-clc;
-close all;
+tests = functiontests(localfunctions);
+
+end
+
+%% Initialize vehicle parameters before each test
+
+function setup(testCase)
 
 vehicle = ares_vehicle_parameters();
+testCase.TestData.vehicle = vehicle;
 
-fprintf('\n');
-fprintf('============================================\n');
-fprintf('ARES TVC DIRECTION TEST\n');
-fprintf('============================================\n');
+end
 
 %% Zero deflection
 
+function test_ZeroDeflection(testCase)
+
+vehicle = testCase.TestData.vehicle;
+
 direction = ares_tvc_direction(0, 0, vehicle);
 
-fprintf('\nZero deflection:\n');
-fprintf('[%.6f %.6f %.6f]''\n', direction);
+verifyEqual(testCase, direction, [1; 0; 0], ...
+    'AbsTol', 1e-12);
 
-assert(norm(direction - [1; 0; 0]) < 1e-12, ...
-    'Zero-deflection thrust direction is incorrect.');
+end
 
 %% Positive pitch
 
+function test_PositivePitch(testCase)
+
+vehicle = testCase.TestData.vehicle;
+
 pitchCommand = deg2rad(5);
 
-direction = ares_tvc_direction( ...
-    pitchCommand, 0, vehicle);
+direction = ares_tvc_direction(pitchCommand, 0, vehicle);
 
-fprintf('\n+5 deg pitch:\n');
-fprintf('[%.6f %.6f %.6f]''\n', direction);
+verifyEqual(testCase, norm(direction), 1, 'AbsTol', 1e-12);
+verifyLessThan(testCase, direction(3), 0);
 
-assert(abs(norm(direction) - 1) < 1e-12, ...
-    'TVC direction is not a unit vector.');
-
-assert(direction(3) < 0, ...
-    'Positive pitch did not produce the expected Z direction.');
+end
 
 %% Positive yaw
 
+function test_PositiveYaw(testCase)
+
+vehicle = testCase.TestData.vehicle;
+
 yawCommand = deg2rad(5);
 
-direction = ares_tvc_direction( ...
-    0, yawCommand, vehicle);
+direction = ares_tvc_direction(0, yawCommand, vehicle);
 
-fprintf('\n+5 deg yaw:\n');
-fprintf('[%.6f %.6f %.6f]''\n', direction);
+verifyEqual(testCase, norm(direction), 1, 'AbsTol', 1e-12);
+verifyGreaterThan(testCase, direction(2), 0);
 
-assert(abs(norm(direction) - 1) < 1e-12, ...
-    'TVC yaw direction is not a unit vector.');
-
-assert(direction(2) > 0, ...
-    'Positive yaw did not produce the expected Y direction.');
+end
 
 %% Command saturation
 
-direction = ares_tvc_direction( ...
-    deg2rad(20), ...
-    deg2rad(-20), ...
-    vehicle);
+function test_CommandSaturation(testCase)
 
-fprintf('\n20 deg commands after saturation:\n');
-fprintf('[%.6f %.6f %.6f]''\n', direction);
+vehicle = testCase.TestData.vehicle;
+
+direction = ares_tvc_direction( ...
+    deg2rad(20), deg2rad(-20), vehicle);
 
 expectedPitch = deg2rad(5);
 expectedYaw = deg2rad(-5);
@@ -72,12 +75,9 @@ expectedDirection = [
     -sin(expectedPitch)
     ];
 
-expectedDirection = ...
-    expectedDirection / norm(expectedDirection);
+expectedDirection = expectedDirection / norm(expectedDirection);
 
-assert(norm(direction - expectedDirection) < 1e-12, ...
-    'TVC command saturation failed.');
+verifyEqual(testCase, direction, expectedDirection, ...
+    'AbsTol', 1e-12);
 
-fprintf('\n');
-fprintf('ALL TVC DIRECTION TESTS PASSED\n');
-fprintf('============================================\n');
+end
