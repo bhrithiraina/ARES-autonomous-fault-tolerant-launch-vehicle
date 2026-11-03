@@ -1,84 +1,111 @@
+function tests = test_attitude_controller
+% ARES attitude controller tests
 
-%% ARES ATTITUDE CONTROLLER TEST
+tests = functiontests(localfunctions);
 
-clear;
-clc;
+end
 
-fprintf('ARES ATTITUDE CONTROLLER TEST\n');
-fprintf('====================================\n');
+%% Initialize test data
+
+function setup(testCase)
 
 vehicle = ares_vehicle_parameters();
 
-% Initial controller gains (radians-based)
 Kp = [0; 2.0; 2.0];
 Kd = [0; 1.0; 1.0];
 
+testCase.TestData.vehicle = vehicle;
+testCase.TestData.Kp = Kp;
+testCase.TestData.Kd = Kd;
+testCase.TestData.targetAttitude = [0; 0; 0];
+
+end
+
 %% Test 1: Zero attitude and rate error
+
+function test_ZeroAttitudeAndRateError(testCase)
+
+vehicle = testCase.TestData.vehicle;
+Kp = testCase.TestData.Kp;
+Kd = testCase.TestData.Kd;
+targetAttitude = testCase.TestData.targetAttitude;
 
 attitude = [0; 0; 0];
 angularRate = [0; 0; 0];
-targetAttitude = [0; 0; 0];
 
 [pitch, yaw] = ares_attitude_controller( ...
-    attitude, angularRate, targetAttitude, ...
-    Kp, Kd, vehicle);
+    attitude, angularRate, targetAttitude, Kp, Kd, vehicle);
 
-fprintf('\nTest 1: Zero error\n');
-fprintf('Pitch command = %.6f deg\n', rad2deg(pitch));
-fprintf('Yaw command   = %.6f deg\n', rad2deg(yaw));
+verifyLessThan(testCase, abs(pitch), 1e-10);
+verifyLessThan(testCase, abs(yaw), 1e-10);
 
-assert(abs(pitch) < 1e-10);
-assert(abs(yaw) < 1e-10);
+end
 
 %% Test 2: Positive pitch error
 
+function test_PositivePitchError(testCase)
+
+vehicle = testCase.TestData.vehicle;
+Kp = testCase.TestData.Kp;
+Kd = testCase.TestData.Kd;
+targetAttitude = testCase.TestData.targetAttitude;
+
 attitude = [0; deg2rad(2); 0];
-targetAttitude = [0; 0; 0];
+angularRate = [0; 0; 0];
 
-[pitch, yaw] = ares_attitude_controller( ...
-    attitude, angularRate, targetAttitude, ...
-    Kp, Kd, vehicle);
+[pitch, ~] = ares_attitude_controller( ...
+    attitude, angularRate, targetAttitude, Kp, Kd, vehicle);
 
-fprintf('\nTest 2: Positive pitch error\n');
-fprintf('Pitch command = %.6f deg\n', rad2deg(pitch));
+verifyGreaterThan(testCase, pitch, 0);
 
-assert(pitch > 0);
+end
 
 %% Test 3: Positive pitch rate
+
+function test_PositivePitchRate(testCase)
+
+vehicle = testCase.TestData.vehicle;
+Kp = testCase.TestData.Kp;
+Kd = testCase.TestData.Kd;
+targetAttitude = testCase.TestData.targetAttitude;
 
 attitude = [0; 0; 0];
 angularRate = [0; deg2rad(5); 0];
 
-[pitch, yaw] = ares_attitude_controller( ...
-    attitude, angularRate, targetAttitude, ...
-    Kp, Kd, vehicle);
+[pitch, ~] = ares_attitude_controller( ...
+    attitude, angularRate, targetAttitude, Kp, Kd, vehicle);
 
-fprintf('\nTest 3: Positive pitch rate\n');
-fprintf('Pitch command = %.6f deg\n', rad2deg(pitch));
+verifyGreaterThan(testCase, pitch, 0);
 
-assert(pitch > 0);
+end
 
 %% Test 4: TVC saturation
+
+function test_TVCSaturation(testCase)
+
+vehicle = testCase.TestData.vehicle;
+Kp = testCase.TestData.Kp;
+Kd = testCase.TestData.Kd;
+targetAttitude = testCase.TestData.targetAttitude;
 
 attitude = [0; deg2rad(30); deg2rad(-30)];
 angularRate = [0; 0; 0];
 
 [pitch, yaw] = ares_attitude_controller( ...
-    attitude, angularRate, targetAttitude, ...
-    Kp, Kd, vehicle);
-
-fprintf('\nTest 4: TVC saturation\n');
-fprintf('Pitch command = %.6f deg\n', rad2deg(pitch));
-fprintf('Yaw command   = %.6f deg\n', rad2deg(yaw));
+    attitude, angularRate, targetAttitude, Kp, Kd, vehicle);
 
 limitDeg = vehicle.tvc.maxDeflectionDeg;
 
-assert(abs(rad2deg(pitch)) <= limitDeg + 1e-10);
-assert(abs(rad2deg(yaw)) <= limitDeg + 1e-10);
+verifyLessThanOrEqual(testCase, abs(rad2deg(pitch)), ...
+    limitDeg + 1e-10);
 
-assert(abs(rad2deg(pitch)) == limitDeg);
-assert(abs(rad2deg(yaw)) == limitDeg);
+verifyLessThanOrEqual(testCase, abs(rad2deg(yaw)), ...
+    limitDeg + 1e-10);
 
-fprintf('\n====================================\n');
-fprintf('ALL ATTITUDE CONTROLLER TESTS PASSED\n');
-fprintf('====================================\n');
+verifyEqual(testCase, abs(rad2deg(pitch)), limitDeg, ...
+    'AbsTol', 1e-10);
+
+verifyEqual(testCase, abs(rad2deg(yaw)), limitDeg, ...
+    'AbsTol', 1e-10);
+
+end
