@@ -1,122 +1,117 @@
-%% ARES TVC FORCE AND MOMENT TEST
+function tests = test_tvc_force_moment
+% ARES TVC force and moment tests
 
-clear;
-clc;
-close all;
+tests = functiontests(localfunctions);
+
+end
+
+%% Initialize vehicle parameters before each test
+
+function setup(testCase)
 
 vehicle = ares_vehicle_parameters();
 
-fprintf('\n');
-fprintf('============================================\n');
-fprintf('ARES TVC FORCE AND MOMENT TEST\n');
-fprintf('============================================\n');
+testCase.TestData.vehicle = vehicle;
+testCase.TestData.thrust = vehicle.propulsion.maxThrust;
 
-%% Test conditions
-
-thrust = vehicle.propulsion.maxThrust;
+end
 
 %% Zero TVC
 
+function test_ZeroTVC(testCase)
+
+vehicle = testCase.TestData.vehicle;
+thrust = testCase.TestData.thrust;
+
 [force, moment, direction] = ...
-    ares_tvc_force_moment( ...
-    thrust, 0, 0, vehicle);
+    ares_tvc_force_moment(thrust, 0, 0, vehicle);
 
-fprintf('\nZero TVC:\n');
+verifyEqual(testCase, direction, [1; 0; 0], ...
+    'AbsTol', 1e-12);
 
-fprintf('Thrust direction:\n');
-fprintf('[%.6f %.6f %.6f]''\n', direction);
+verifyEqual(testCase, force, [thrust; 0; 0], ...
+    'AbsTol', 1e-9);
 
-fprintf('Thrust force [N]:\n');
-fprintf('[%.2f %.2f %.2f]''\n', force);
+verifyEqual(testCase, moment, [0; 0; 0], ...
+    'AbsTol', 1e-9);
 
-fprintf('Thrust moment [N*m]:\n');
-fprintf('[%.2f %.2f %.2f]''\n', moment);
-
-assert(norm(direction - [1;0;0]) < 1e-12, ...
-    'Zero-TVC direction incorrect.');
-
-assert(norm(force - [thrust;0;0]) < 1e-9, ...
-    'Zero-TVC thrust force incorrect.');
-
-assert(norm(moment) < 1e-9, ...
-    'Zero-TVC should produce zero moment.');
+end
 
 %% Positive pitch
 
+function test_PositivePitch(testCase)
+
+vehicle = testCase.TestData.vehicle;
+thrust = testCase.TestData.thrust;
+
 pitchCommand = deg2rad(5);
 
-[force, moment, direction] = ...
-    ares_tvc_force_moment( ...
-    thrust, pitchCommand, 0, vehicle);
+[force, moment, ~] = ...
+    ares_tvc_force_moment(thrust, pitchCommand, 0, vehicle);
 
-fprintf('\n+5 deg pitch:\n');
+verifyLessThan(testCase, force(3), 0);
+verifyLessThan(testCase, moment(2), 0);
 
-fprintf('Thrust force [N]:\n');
-fprintf('[%.2f %.2f %.2f]''\n', force);
-
-fprintf('Thrust moment [N*m]:\n');
-fprintf('[%.2f %.2f %.2f]''\n', moment);
-
-assert(force(3) < 0, ...
-    'Positive pitch should create negative Z thrust.');
-
-assert(moment(2) < 0, ...
-    'Positive pitch should create the expected pitch moment.');
+end
 
 %% Positive yaw
 
+function test_PositiveYaw(testCase)
+
+vehicle = testCase.TestData.vehicle;
+thrust = testCase.TestData.thrust;
+
 yawCommand = deg2rad(5);
 
-[force, moment, direction] = ...
-    ares_tvc_force_moment( ...
-    thrust, 0, yawCommand, vehicle);
+[force, moment, ~] = ...
+    ares_tvc_force_moment(thrust, 0, yawCommand, vehicle);
 
-fprintf('\n+5 deg yaw:\n');
+verifyGreaterThan(testCase, force(2), 0);
+verifyLessThan(testCase, moment(3), 0);
 
-fprintf('Thrust force [N]:\n');
-fprintf('[%.2f %.2f %.2f]''\n', force);
-
-fprintf('Thrust moment [N*m]:\n');
-fprintf('[%.2f %.2f %.2f]''\n', moment);
-
-assert(force(2) > 0, ...
-    'Positive yaw should create positive Y thrust.');
-
-assert(moment(3) < 0, ...
-    'Positive yaw should create the expected yaw moment.');
+end
 
 %% Magnitude check
 
+function test_MagnitudeCheck(testCase)
+
+vehicle = testCase.TestData.vehicle;
+thrust = testCase.TestData.thrust;
+
+pitchCommand = deg2rad(5);
+
+[force, moment, ~] = ...
+    ares_tvc_force_moment(thrust, pitchCommand, 0, vehicle);
+
 leverArm = vehicle.cg.x_initial;
 
-expectedMomentPitch = ...
-    leverArm * abs(force(3));
+expectedMomentPitch = leverArm * abs(force(3));
 
-assert(abs(abs(moment(2)) - expectedMomentPitch) < 1e-6, ...
-    'Pitch moment magnitude is incorrect.');
+verifyEqual(testCase, abs(moment(2)), expectedMomentPitch, ...
+    'AbsTol', 1e-6);
+
+end
 
 %% Saturation
 
+function test_Saturation(testCase)
+
+vehicle = testCase.TestData.vehicle;
+thrust = testCase.TestData.thrust;
+
 [forceSaturated, momentSaturated, ~] = ...
     ares_tvc_force_moment( ...
-    thrust, ...
-    deg2rad(20), ...
-    deg2rad(20), ...
-    vehicle);
+    thrust, deg2rad(20), deg2rad(20), vehicle);
 
 [forceLimited, momentLimited, ~] = ...
     ares_tvc_force_moment( ...
-    thrust, ...
-    vehicle.tvc.maxDeflectionRad, ...
-    vehicle.tvc.maxDeflectionRad, ...
-    vehicle);
+    thrust, vehicle.tvc.maxDeflectionRad, ...
+    vehicle.tvc.maxDeflectionRad, vehicle);
 
-assert(norm(forceSaturated - forceLimited) < 1e-9, ...
-    'TVC force saturation failed.');
+verifyEqual(testCase, forceSaturated, forceLimited, ...
+    'AbsTol', 1e-9);
 
-assert(norm(momentSaturated - momentLimited) < 1e-6, ...
-    'TVC moment saturation failed.');
+verifyEqual(testCase, momentSaturated, momentLimited, ...
+    'AbsTol', 1e-6);
 
-fprintf('\n');
-fprintf('ALL TVC FORCE AND MOMENT TESTS PASSED\n');
-fprintf('============================================\n');
+end
