@@ -1,18 +1,25 @@
+function tests = test_tvc_actuator
+% ARES TVC actuator tests
 
-%% ARES TVC ACTUATOR TEST
+tests = functiontests(localfunctions);
 
-clc;
-clear;
+end
 
-projectRoot = fileparts(fileparts(mfilename('fullpath')));
-addpath(genpath(projectRoot));
+%% Initialize vehicle parameters before each test
+
+function setup(testCase)
 
 vehicle = ares_vehicle_parameters();
 
-fprintf('\nARES TVC ACTUATOR TEST\n');
-fprintf('========================================\n');
+testCase.TestData.vehicle = vehicle;
+
+end
 
 %% Test 1: Normal actuator operation
+
+function test_NormalActuatorOperation(testCase)
+
+vehicle = testCase.TestData.vehicle;
 
 command = [deg2rad(3); deg2rad(-2)];
 
@@ -23,14 +30,18 @@ fault.stuckDeflection = [0; 0];
 [actual, faultActive] = ...
     ares_tvc_actuator(command, fault, vehicle);
 
-fprintf('\nTest 1: Normal actuator\n');
-fprintf('Commanded pitch: %.2f deg\n', rad2deg(command(1)));
-fprintf('Actual pitch:    %.2f deg\n', rad2deg(actual(1)));
+verifyEqual(testCase, actual, command, 'AbsTol', 1e-10);
+verifyFalse(testCase, faultActive);
 
-assert(norm(actual - command) < 1e-10);
-assert(~faultActive);
+end
 
 %% Test 2: Stuck actuator
+
+function test_StuckActuator(testCase)
+
+vehicle = testCase.TestData.vehicle;
+
+command = [deg2rad(3); deg2rad(-2)];
 
 fault.enabled = true;
 fault.type = 'stuck';
@@ -39,29 +50,31 @@ fault.stuckDeflection = [deg2rad(1); deg2rad(-1)];
 [actual, faultActive] = ...
     ares_tvc_actuator(command, fault, vehicle);
 
-fprintf('\nTest 2: Stuck actuator\n');
-fprintf('Commanded pitch: %.2f deg\n', rad2deg(command(1)));
-fprintf('Actual pitch:    %.2f deg\n', rad2deg(actual(1)));
-fprintf('Fault active:    %d\n', faultActive);
+verifyEqual(testCase, actual, fault.stuckDeflection, ...
+    'AbsTol', 1e-10);
+verifyTrue(testCase, faultActive);
 
-assert(norm(actual - fault.stuckDeflection) < 1e-10);
-assert(faultActive);
+end
 
 %% Test 3: Command saturation
 
+function test_CommandSaturation(testCase)
+
+vehicle = testCase.TestData.vehicle;
+
 fault.enabled = false;
+fault.type = 'none';
+fault.stuckDeflection = [0; 0];
 
 command = [deg2rad(8); deg2rad(-8)];
 
 [actual, ~] = ...
     ares_tvc_actuator(command, fault, vehicle);
 
-fprintf('\nTest 3: Actuator command saturation\n');
-fprintf('Actual pitch: %.2f deg\n', rad2deg(actual(1)));
-fprintf('Actual yaw:   %.2f deg\n', rad2deg(actual(2)));
+verifyEqual(testCase, actual(1), ...
+    vehicle.tvc.maxDeflectionRad, 'AbsTol', 1e-10);
 
-assert(abs(actual(1) - vehicle.tvc.maxDeflectionRad) < 1e-10);
-assert(abs(actual(2) + vehicle.tvc.maxDeflectionRad) < 1e-10);
+verifyEqual(testCase, actual(2), ...
+    -vehicle.tvc.maxDeflectionRad, 'AbsTol', 1e-10);
 
-fprintf('\n========================================\n');
-fprintf('ALL TVC ACTUATOR TESTS PASSED\n');
+end
