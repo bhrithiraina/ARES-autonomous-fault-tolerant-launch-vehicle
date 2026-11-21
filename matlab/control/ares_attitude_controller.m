@@ -1,37 +1,37 @@
 
 function [pitchCommand, yawCommand] = ...
     ares_attitude_controller( ...
-    attitude, angularRate, ...
-    targetAttitude, Kp, Kd, vehicle)
+    attitudeError, angularRate, Kp, Kd, vehicle)
 
 % ARES_ATTITUDE_CONTROLLER
 %
-% Calculates pitch and yaw TVC commands
-% using proportional-derivative control.
+% Quaternion-error-based PD attitude controller.
+%
+% attitudeError : 3-axis rotation error [rad]
+% angularRate   : Body angular rates [rad/s]
 
-%% Attitude errors
+attitudeError = attitudeError(:);
+angularRate = angularRate(:);
 
-attitudeError = targetAttitude - attitude;
+if numel(attitudeError) ~= 3 || numel(angularRate) ~= 3
+    error('Attitude error and angular rate must have 3 components.');
+end
 
-%% Angular rate errors
-
+% Desired angular rates
 targetAngularRate = [0; 0; 0];
 
+% Angular rate error
 rateError = targetAngularRate - angularRate;
 
-%% PD controller
+% PD control
+controlOutput = Kp(:) .* attitudeError + ...
+    Kd(:) .* rateError;
 
-controlOutput = Kp .* attitudeError + ...
-    Kd .* rateError;
-
-%% Pitch and yaw commands
-
-% Reverse signs to match the TVC moment convention
+% Match TVC commands to the actual moment convention
 pitchCommand = -controlOutput(2);
 yawCommand = -controlOutput(3);
 
-%% TVC command limits
-
+% TVC command limits
 limit = vehicle.tvc.maxDeflectionRad;
 
 pitchCommand = min(max(pitchCommand, -limit), limit);

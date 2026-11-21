@@ -21,8 +21,7 @@ vehicle = ares_vehicle_parameters();
 
 x = ares_state_definition();
 
-% Vertical launch orientation
-x(8) = deg2rad(90);
+
 
 %% Simulation settings
 
@@ -86,9 +85,7 @@ fprintf('Maximum Cd             = %.4f\n', ...
 
 position = X(1:3,:);
 velocity = X(4:6,:);
-attitude = X(7:9,:);
-angularRate = X(10:12,:);
-mass = X(13,:);
+mass = X(14,:);
 
 %% Display final state
 

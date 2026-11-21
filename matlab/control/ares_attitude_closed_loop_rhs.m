@@ -1,11 +1,12 @@
+
 function dx = ares_attitude_closed_loop_rhs( ...
-    t, x, vehicle, targetAttitude, Kp, Kd, ...
+    t, x, vehicle, targetQuaternion, Kp, Kd, ...
     throttleCommand, actuatorFault)
 
 % ARES_ATTITUDE_CLOSED_LOOP_RHS
 %
-% Connects the attitude controller to the 6DOF
-% vehicle dynamics, including optional actuator faults.
+% Connects quaternion-based attitude control
+% to 6DOF dynamics and optional actuator faults.
 
 %% Default actuator fault configuration
 
@@ -17,17 +18,21 @@ if nargin < 8 || isempty(actuatorFault)
 
 end
 
-%% Extract vehicle attitude and angular rates
+%% Extract quaternion and angular rates
 
-attitude = x(7:9);
-angularRate = x(10:12);
+currentQuaternion = x(7:10);
+angularRate = x(11:13);
+
+%% Calculate quaternion attitude error
+
+attitudeError = ares_quaternion_error( ...
+    targetQuaternion, currentQuaternion);
 
 %% Calculate TVC commands
 
 [pitchCommand, yawCommand] = ...
     ares_attitude_controller( ...
-    attitude, angularRate, ...
-    targetAttitude, Kp, Kd, vehicle);
+    attitudeError, angularRate, Kp, Kd, vehicle);
 
 %% Calculate vehicle dynamics
 

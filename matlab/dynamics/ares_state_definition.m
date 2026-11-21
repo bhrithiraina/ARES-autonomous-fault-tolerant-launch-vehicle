@@ -1,55 +1,53 @@
+
 function x = ares_state_definition()
 % ARES_STATE_DEFINITION
-% Defines the 13-state representation used by the ARES 6-DOF model.
+%
+% Defines the 14-state quaternion-based 6-DOF model.
 %
 % State vector:
+% [x y z u v w q0 q1 q2 q3 p q r m]'
 %
-% x = [position
-%      velocity
-%      attitude
-%      angular_rate
-%      mass]
-%
-% Position     : [x y z]       [m]
-% Velocity     : [u v w]       [m/s]
-% Attitude     : [phi theta psi] [rad]
-% Angular rate : [p q r]       [rad/s]
-% Mass         : m             [kg]
+% Position       : NED frame [m]
+% Velocity       : Body frame [m/s]
+% Quaternion    : Body-to-NED, scalar first
+% Angular rates  : Body frame [rad/s]
+% Mass           : [kg]
 
-%% Initial position
+%% Position
 
 position = [0; 0; 0];
 
-
-%% Initial velocity
+%% Body velocity
 
 velocity = [0; 0; 0];
 
+%% Initial quaternion
+% Vertical launch orientation:
+% +90 degree rotation about Y-axis.
 
-%% Initial attitude
-
-% Temporary vertical-launch attitude.
-% A small offset from 90 degrees avoids the Euler-angle singularity.
-
-attitude = [0; deg2rad(89); 0];
-
+quaternion = [
+    cos(pi/4);
+    0;
+    sin(pi/4);
+    0
+    ];
 
 %% Initial angular velocity
 
 angularRate = [0; 0; 0];
 
-%% Initial Mass
+%% Initial vehicle mass
 
-vehicle = ares_vehicle_parameters;
+vehicle = ares_vehicle_parameters();
+
 mass = vehicle.mass.initial;
 
-
-%% Complete state vector
+%% Assemble 14-state vector
 
 x = [
     position;
     velocity;
-    attitude;
+    quaternion;
     angularRate;
     mass
     ];
